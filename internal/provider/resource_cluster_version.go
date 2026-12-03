@@ -19,15 +19,16 @@ func resourceClusterVersion() *schema.Resource {
 			"Changing `version` starts a rollout: by default a canary node updates and soaks while the controller compares it with the other nodes, " +
 			"then the rest update one at a time. Another version is refused while a rollout runs. " +
 			"Destroy only forgets the resource; nodes keep their version.",
-		CreateContext: resourceClusterVersionSet,
-		ReadContext:   resourceClusterVersionRead,
-		UpdateContext: resourceClusterVersionSet,
-		DeleteContext: resourceClusterVersionDelete,
+		DeprecationMessage: "Use kcore_cluster version and update instead. kcore_cluster_version still works.",
+		CreateContext:      resourceClusterVersionSet,
+		ReadContext:        resourceClusterVersionRead,
+		UpdateContext:      resourceClusterVersionSet,
+		DeleteContext:      resourceClusterVersionDelete,
 		Schema: map[string]*schema.Schema{
 			"version": {
 				Type:             schema.TypeString,
 				Required:         true,
-				Description:      "Release tag, `v0.8.0` or `0.8.0`.",
+				Description:      "Release tag, `v0.8.2` or `0.8.2`.",
 				DiffSuppressFunc: func(_, old, new string, _ *schema.ResourceData) bool { return releaseTag(old) == releaseTag(new) },
 			},
 			"flake_ref": {

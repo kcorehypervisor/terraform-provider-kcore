@@ -43917,7 +43917,7 @@ const file_controller_proto_rawDesc = "" +
 	"\rListApiTokens\x12&.kcore.controller.ListApiTokensRequest\x1a'.kcore.controller.ListApiTokensResponse\x12c\n" +
 	"\x0eRevokeApiToken\x12'.kcore.controller.RevokeApiTokenRequest\x1a(.kcore.controller.RevokeApiTokenResponse\x12r\n" +
 	"\x13SetOperatorPassword\x12,.kcore.controller.SetOperatorPasswordRequest\x1a-.kcore.controller.SetOperatorPasswordResponse\x12\x84\x01\n" +
-	"\x19ResetOperatorSecondFactor\x122.kcore.controller.ResetOperatorSecondFactorRequest\x1a3.kcore.controller.ResetOperatorSecondFactorResponseB'Z%github.com/kcore/kcore/api/controllerb\x06proto3"
+	"\x19ResetOperatorSecondFactor\x122.kcore.controller.ResetOperatorSecondFactorRequest\x1a3.kcore.controller.ResetOperatorSecondFactorResponseBDZBgithub.com/kcorehypervisor/terraform-provider-kcore/api/controllerb\x06proto3"
 
 var (
 	file_controller_proto_rawDescOnce sync.Once

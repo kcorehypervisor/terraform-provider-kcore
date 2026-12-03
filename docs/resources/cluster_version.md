@@ -8,13 +8,15 @@ description: |-
 
 # kcore_cluster_version (Resource)
 
+-> **Deprecated** Use [`kcore_cluster`](cluster.md) `version` and `update` instead. `kcore_cluster_version` still works.
+
 The kcore release every node runs (`kctl update version set`). Changing `version` starts a rollout: by default a canary node updates and soaks while the controller compares it with the other nodes, then the rest update one at a time. Another version is refused while a rollout runs. Destroy only forgets the resource; nodes keep their version.
 
 ## Example Usage
 
 ```terraform
 resource "kcore_cluster_version" "this" {
-  version             = "v0.7.0"
+  version             = "v0.8.2"
   drain_vms           = true
   canary_soak_seconds = 14400
   canary_node         = "node-b"
@@ -26,7 +28,7 @@ resource "kcore_cluster_version" "this" {
 
 ### Required
 
-- `version` (String) Release tag, `v0.8.0` or `0.8.0`.
+- `version` (String) Release tag, `v0.8.2` or `0.8.2`.
 
 ### Optional
 
