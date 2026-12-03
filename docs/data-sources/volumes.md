@@ -3,7 +3,7 @@
 page_title: "kcore_volumes Data Source - kcore"
 subcategory: ""
 description: |-
-  List volumes. Set `vm` to list only the volumes attached to one VM.
+  List volumes. Set vm to list only the volumes attached to one VM.
 ---
 
 # kcore_volumes (Data Source)

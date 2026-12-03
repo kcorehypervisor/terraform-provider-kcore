@@ -30,6 +30,8 @@ func TestResourcesCoverKctlCreateSurface(t *testing.T) {
 		"kcore_cluster_update",
 		"kcore_cluster_version",
 		"kcore_workload",
+		"kcore_container",
+		"kcore_registry_credential",
 		"kcore_kubernetes_cluster",
 		"kcore_vault_policy",
 		"kcore_vault_target",

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -277,13 +276,8 @@ func resourceClusterUpdateDelete(ctx context.Context, d *schema.ResourceData, me
 	return nil
 }
 
-func resourceWorkload() *schema.Resource {
+func resourceWorkloadV0() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Container workload (`kctl workload`). VMs should use kcore_vm.",
-		CreateContext: resourceWorkloadCreate,
-		ReadContext:   resourceWorkloadRead,
-		UpdateContext: resourceWorkloadUpdate,
-		DeleteContext: resourceWorkloadDelete,
 		Schema: map[string]*schema.Schema{
 			"name":          {Type: schema.TypeString, Required: true, ForceNew: true},
 			"image":         {Type: schema.TypeString, Required: true, ForceNew: true},
@@ -299,87 +293,38 @@ func resourceWorkload() *schema.Resource {
 	}
 }
 
-func workloadDesired(name string) pb.WorkloadDesiredState {
-	if name == "stopped" {
-		return pb.WorkloadDesiredState_WORKLOAD_DESIRED_STATE_STOPPED
+func resourceWorkloadStateUpgradeV0(_ context.Context, rawState map[string]any, _ any) (map[string]any, error) {
+	if rawState == nil {
+		return nil, nil
 	}
-	return pb.WorkloadDesiredState_WORKLOAD_DESIRED_STATE_RUNNING
+	if state, ok := rawState["state"]; ok {
+		if _, hasStatus := rawState["status"]; !hasStatus {
+			rawState["status"] = state
+		}
+		delete(rawState, "state")
+	}
+	return rawState, nil
 }
 
-func resourceWorkloadCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	env := map[string]string{}
-	if raw, ok := d.GetOk("env"); ok {
-		for k, v := range raw.(map[string]interface{}) {
-			env[k] = fmt.Sprint(v)
-		}
-	}
-	resp, err := api(meta).controller.CreateWorkload(ctx, &pb.CreateWorkloadRequest{
-		Kind:       pb.WorkloadKind_WORKLOAD_KIND_CONTAINER,
-		TargetNode: s(d, "target_node"),
-		ContainerSpec: &pb.ContainerSpec{
-			Name:         s(d, "name"),
-			Image:        s(d, "image"),
-			Network:      s(d, "network"),
-			Command:      strList(d, "command"),
-			Env:          env,
-			Ports:        strList(d, "ports"),
-			DesiredState: workloadDesired(s(d, "desired_state")),
+func resourceWorkload() *schema.Resource {
+	return &schema.Resource{
+		Description:        "Deprecated alias for `kcore_container` (`kctl workload`). Migrate existing resources to `kcore_container` using a `moved` block or `terraform state mv`. VMs should use `kcore_vm`.",
+		DeprecationMessage: "kcore_workload is deprecated; use kcore_container instead (and kcore_vm for VMs).",
+		SchemaVersion:      1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    resourceWorkloadV0().CoreConfigSchema().ImpliedType(),
+				Upgrade: resourceWorkloadStateUpgradeV0,
+				Version: 0,
+			},
 		},
-	})
-	if err != nil {
-		return diag.FromErr(err)
+		CreateContext: resourceContainerUpsert,
+		ReadContext:   resourceContainerRead,
+		UpdateContext: resourceContainerUpsert,
+		DeleteContext: resourceContainerDelete,
+		Importer: &schema.ResourceImporter{
+			StateContext: schema.ImportStatePassthroughContext,
+		},
+		Schema: containerResourceSchema(),
 	}
-	id := resp.GetWorkloadId()
-	if id == "" {
-		id = s(d, "name")
-	}
-	d.SetId(id)
-	return resourceWorkloadRead(ctx, d, meta)
-}
-
-func resourceWorkloadRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	resp, err := api(meta).controller.GetWorkload(ctx, &pb.GetWorkloadRequest{
-		Kind:       pb.WorkloadKind_WORKLOAD_KIND_CONTAINER,
-		WorkloadId: d.Id(),
-	})
-	if err != nil || resp == nil || (resp.ContainerInfo == nil && resp.NodeId == "") {
-		d.SetId("")
-		return nil
-	}
-	d.Set("node_id", resp.NodeId)
-	if info := resp.ContainerInfo; info != nil {
-		if info.NodeId != "" {
-			d.Set("node_id", info.NodeId)
-		}
-		if info.State != pb.ContainerState_CONTAINER_STATE_UNKNOWN {
-			d.Set("state", info.State.String())
-		}
-	}
-	return nil
-}
-
-func resourceWorkloadUpdate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	if d.HasChange("desired_state") {
-		_, err := api(meta).controller.SetWorkloadDesiredState(ctx, &pb.SetWorkloadDesiredStateRequest{
-			Kind:         pb.WorkloadKind_WORKLOAD_KIND_CONTAINER,
-			WorkloadId:   d.Id(),
-			DesiredState: workloadDesired(s(d, "desired_state")),
-		})
-		if err != nil {
-			return diag.FromErr(err)
-		}
-	}
-	return resourceWorkloadRead(ctx, d, meta)
-}
-
-func resourceWorkloadDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	_, err := api(meta).controller.DeleteWorkload(ctx, &pb.DeleteWorkloadRequest{
-		Kind:       pb.WorkloadKind_WORKLOAD_KIND_CONTAINER,
-		WorkloadId: d.Id(),
-	})
-	if err != nil {
-		return diag.FromErr(err)
-	}
-	d.SetId("")
-	return nil
 }

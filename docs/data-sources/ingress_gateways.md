@@ -25,8 +25,8 @@ output "gateway_phases" {
 
 ### Read-Only
 
-- `id` (String) The ID of this resource.
 - `gateways` (List of Object) (see [below for nested schema](#nestedatt--gateways))
+- `id` (String) The ID of this resource.
 
 <a id="nestedatt--gateways"></a>
 ### Nested Schema for `gateways`

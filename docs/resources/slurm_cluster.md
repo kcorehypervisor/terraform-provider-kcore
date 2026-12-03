@@ -10,8 +10,6 @@ description: |-
 
 Slurm cluster on kcoreOS nodes (`kctl apply -f` with `kind: SlurmCluster`). Compute members are cordoned so the VM scheduler leaves them to slurmd. A node belongs to at most one cluster. Changing `name`, `cluster_name`, or the controller node replaces the cluster. Destroy disables Slurm on the members and uncordons the compute nodes.
 
-Apply plans the cluster first and stops on any blocking issue, such as a compute node that still hosts guest VMs. It then waits until the reconciler reports the cluster `ready`; set `wait_for_ready = false` to return as soon as the controller accepts the spec. Day-2 operations (`kctl slurm drain-node`, `resume-node`, `rotate-munge-key`) stay in `kctl`. The lab apply of this resource has not been run yet.
-
 ## Example Usage
 
 ```terraform
