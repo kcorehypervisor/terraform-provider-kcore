@@ -80,6 +80,8 @@ func New() *schema.Provider {
 			"kcore_cluster_update":            resourceClusterUpdate(),
 			"kcore_cluster_version":           resourceClusterVersion(),
 			"kcore_workload":                  resourceWorkload(),
+			"kcore_container":                 resourceContainer(),
+			"kcore_registry_credential":       resourceRegistryCredential(),
 			"kcore_kubernetes_cluster":        resourceKubernetesCluster(),
 			"kcore_vault_policy":              resourceVaultPolicy(),
 			"kcore_vault_target":              resourceVaultTarget(),

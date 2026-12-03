@@ -14,9 +14,9 @@ Virtual machine (`kctl create vm`).
 
 ```terraform
 resource "kcore_vm" "app" {
-  name          = "my-app-vm"
-  cpu           = 2
-  memory_bytes  = 4 * 1024 * 1024 * 1024 # 4 GiB
+  name         = "my-app-vm"
+  cpu          = 2
+  memory_bytes = 4 * 1024 * 1024 * 1024 # 4 GiB
 
   # Required for controller API 0.2.0+
   storage_backend    = "filesystem"
@@ -73,7 +73,7 @@ resource "kcore_vm" "app" {
 
 - `cloud_init_user_data` (String) Optional cloud-init user-data (YAML)
 - `desired_state` (String) Desired state of the VM (running or stopped)
-- `disk` (Block List) Disk configuration (see [below for nested schema](#nestedblock--disk))
+- `disk` (Block List) Disk configuration. Omitted disks stay as the controller created them. (see [below for nested schema](#nestedblock--disk))
 - `gpus` (List of String) Whole GPU, NIC, or NVMe names. The VM must be stopped to change this. Mutually exclusive with vgpus and pci_devices.
 - `image_format` (String) Format when using image_path (qcow2 or raw)
 - `image_path` (String) Node-local image path (alternative to image_url/image_sha256)
@@ -81,7 +81,7 @@ resource "kcore_vm" "app" {
 - `image_url` (String) HTTPS URL of the VM disk image to download on the target node (use with image_sha256)
 - `labels` (Map of String) VM labels. Use kcore-vault/restore to mark a Vault restore VM.
 - `nic` (Block List) Network interface configuration (see [below for nested schema](#nestedblock--nic))
-- `pci_devices` (List of String) Raw PCI functions. The VM must be stopped to change this. Mutually exclusive with gpus and vgpus.
+- `pci_devices` (List of String) Raw PCI functions. The VM must be stopped to change this. Mutually exclusive with gpus and vgpus. A vGPU profile assigns the function, so an omitted list does not detach it.
 - `ssh_key_names` (List of String) SSH key names registered with the controller to inject into the guest
 - `target_dc` (String) Datacenter preference for scheduling (optional)
 - `target_node` (String) Target node to create the VM on (optional, controller will schedule if not specified)

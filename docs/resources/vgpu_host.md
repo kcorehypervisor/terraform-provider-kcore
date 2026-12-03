@@ -8,45 +8,6 @@ description: |-
 
 # kcore_vgpu_host (Resource)
 
-Turns a node into a vGPU host. For NVIDIA, apply stages the Virtual GPU Manager. Intel (`xe`, for example Arc Pro B50/B70) and AMD (GIM, for example Radeon Pro V710) cards split with SR-IOV into `num_vfs` equal slices that VMs request as `intel-2vf` or `radeon-4vf`. Apply pushes the Nix configuration, reboots when the kernel needs it, and waits until a slice is visible.
-
-The Intel and AMD paths are not yet tested on real cards.
-
-## Example Usage
-
-```terraform
-resource "kcore_vgpu_host" "a2" {
-  node_id        = "node-193"
-  host_cards     = ["0000:61:00.0"]
-  manager_url    = "http://192.168.40.10:18083/virtual-gpu-manager-8_v8.2/NVIDIA-Linux-x86_64-595.91.04-vgpu-kvm-aie.run"
-  manager_sha256 = "2bc7f9be263d45a92331d781df33c14af1af01fcfa45e80102e80caf1ffaa74d"
-  manager_file   = "NVIDIA-Linux-x86_64-595.91.04-vgpu-kvm-aie.run"
-
-  timeouts {
-    create = "30m"
-  }
-}
-
-resource "kcore_vgpu_host" "b50" {
-  node_id    = "node-7"
-  vendor     = "intel"
-  host_cards = ["0000:03:00.0"]
-  num_vfs    = 2
-}
-
-resource "kcore_vgpu_host" "v710" {
-  node_id    = "node-8"
-  vendor     = "amd"
-  host_cards = ["0000:c3:00.0=4", "0000:c4:00.0=6"]
-}
-
-resource "kcore_vm" "web" {
-  # ...
-  target_node = kcore_vgpu_host.b50.node_id
-  vgpus       = ["intel-2vf"]
-}
-```
-
 
 
 

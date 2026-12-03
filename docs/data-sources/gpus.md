@@ -8,16 +8,6 @@ description: |-
 
 # kcore_gpus (Data Source)
 
-GPUs and vGPU slices reported by the controller, including the bound profile and the profiles a card can create.
-
-## Example Usage
-
-```terraform
-data "kcore_gpus" "node_193" {
-  node_id = "node-193"
-}
-```
-
 
 
 
