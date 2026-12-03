@@ -68,7 +68,7 @@ func containerResourceSchema() map[string]*schema.Schema {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Default:      0,
-			ValidateFunc: validation.IntBetween(0, math.MaxUint32),
+			ValidateFunc: validateMaxRetries,
 			Description:  "Maximum restart retries when restart_policy is on-failure.",
 		},
 		"target_node": {
@@ -456,13 +456,26 @@ func resourceRegistryCredentialDelete(ctx context.Context, d *schema.ResourceDat
 	return nil
 }
 
+// validateMaxRetries accepts integers in [0, math.MaxUint32]. The bound is
+// checked in int64 so the check compiles on 32-bit targets too.
+func validateMaxRetries(v interface{}, k string) ([]string, []error) {
+	n, ok := v.(int)
+	if !ok {
+		return nil, []error{fmt.Errorf("%s must be an integer", k)}
+	}
+	if int64(n) < 0 || int64(n) > math.MaxUint32 {
+		return nil, []error{fmt.Errorf("%s must be between 0 and %d, got %d", k, uint64(math.MaxUint32), n)}
+	}
+	return nil, nil
+}
+
 // toUint32 converts a schema int that validation has already bounded to
 // [0, math.MaxUint32]. Out-of-range values are clamped rather than wrapped.
 func toUint32(v int) uint32 {
 	if v < 0 {
 		return 0
 	}
-	if v > math.MaxUint32 {
+	if int64(v) > math.MaxUint32 {
 		return math.MaxUint32
 	}
 	return uint32(v)
