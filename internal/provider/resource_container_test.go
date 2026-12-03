@@ -163,13 +163,13 @@ func TestContainerValidation(t *testing.T) {
 	r := resourceContainer()
 	volSchema := r.Schema["volume"].Elem.(*schema.Resource).Schema
 
-	assertValid := func(name string, fn schema.SchemaValidateFunc, val any) {
+	assertValid := func(name string, fn func(any, string) ([]string, []error), val any) {
 		t.Helper()
 		if _, errs := fn(val, name); len(errs) != 0 {
 			t.Errorf("expected %s=%v to be valid, got %v", name, val, errs)
 		}
 	}
-	assertInvalid := func(name string, fn schema.SchemaValidateFunc, val any) {
+	assertInvalid := func(name string, fn func(any, string) ([]string, []error), val any) {
 		t.Helper()
 		if _, errs := fn(val, name); len(errs) == 0 {
 			t.Errorf("expected %s=%v to be invalid", name, val)

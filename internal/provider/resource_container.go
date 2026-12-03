@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -67,7 +68,7 @@ func containerResourceSchema() map[string]*schema.Schema {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Default:      0,
-			ValidateFunc: validation.IntAtLeast(0),
+			ValidateFunc: validation.IntBetween(0, math.MaxUint32),
 			Description:  "Maximum restart retries when restart_policy is on-failure.",
 		},
 		"target_node": {
@@ -260,7 +261,7 @@ func buildContainerCreateRequest(d *schema.ResourceData) *pb.CreateWorkloadReque
 			Ports:              ports,
 			DesiredState:       desired,
 			RestartPolicy:      d.Get("restart_policy").(string),
-			MaxRetries:         uint32(d.Get("max_retries").(int)),
+			MaxRetries:         toUint32(d.Get("max_retries").(int)),
 			Volumes:            vols,
 			Cpus:               d.Get("cpus").(float64),
 			MemoryBytes:        int64(d.Get("memory_bytes").(int)),
@@ -453,4 +454,16 @@ func resourceRegistryCredentialDelete(ctx context.Context, d *schema.ResourceDat
 		return diag.FromErr(err)
 	}
 	return nil
+}
+
+// toUint32 converts a schema int that validation has already bounded to
+// [0, math.MaxUint32]. Out-of-range values are clamped rather than wrapped.
+func toUint32(v int) uint32 {
+	if v < 0 {
+		return 0
+	}
+	if v > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(v)
 }
