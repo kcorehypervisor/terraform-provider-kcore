@@ -53,8 +53,9 @@ resource "kcore_cluster" "prod" {
 - `controller` (String) Controller address for the local controller certificate (host or host:9090). Defaults to the first node with controller = true.
 - `force` (Boolean) Overwrite certificates that already exist in certs_dir.
 - `node` (Block List) Nodes to install from the live ISO when not already registered. Controllers install first. (see [below for nested schema](#nestedblock--node))
+- `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `update` (Block List, Max: 1) Desired update policy stored with the version. (see [below for nested schema](#nestedblock--update))
-- `version` (String) Desired release tag (`v0.8.3` or `0.9.0`). Changing it starts a canary rollout.
+- `version` (String) Desired release tag (`v0.9.0` or `0.9.0`). Changing it starts a canary rollout.
 
 ### Read-Only
 
@@ -87,6 +88,15 @@ Optional:
 - `disable_vxlan` (Boolean)
 - `hostname` (String)
 - `storage_backend` (String)
+
+
+<a id="nestedblock--timeouts"></a>
+### Nested Schema for `timeouts`
+
+Optional:
+
+- `create` (String)
+- `update` (String)
 
 
 <a id="nestedblock--update"></a>

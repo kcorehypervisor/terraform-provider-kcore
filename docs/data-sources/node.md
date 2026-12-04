@@ -44,4 +44,4 @@ output "node_dc" {
 - `memory_bytes` (Number) Total memory in bytes
 - `memory_bytes_used` (Number) Used memory in bytes
 - `status` (String) Node status (ready, not-ready, unknown)
-- `storage_backend` (String) Node storage backend (filesystem, lvm, zfs)
+- `storage_backend` (String) Node storage backend (filesystem, lvm, zfs, ceph)

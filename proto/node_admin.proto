@@ -7,6 +7,9 @@ option go_package = "github.com/kcorehypervisor/terraform-provider-kcore/api/nod
 service NodeAdmin {
   rpc ListDisks(ListDisksRequest) returns (ListDisksResponse);
   rpc InstallToDisk(InstallToDiskRequest) returns (InstallToDiskResponse);
+  rpc GetInstallState(GetInstallStateRequest) returns (GetInstallStateResponse);
+  rpc ApplyNodeConfig(ApplyNodeConfigRequest) returns (ApplyNodeConfigResponse);
+  rpc ConfirmNodeConfig(ConfirmNodeConfigRequest) returns (ConfirmNodeConfigResponse);
 }
 
 enum StorageBackendType {
@@ -57,10 +60,64 @@ message InstallToDiskRequest {
   repeated string controllers = 22;
   string hostname = 23;
   string node_id = 24;
+  repeated string raid_disks = 25;
+  string os_partition_size = 26;
+  string listen_interface = 27;
+  string listen_address = 28;
+  string secrets_key_hex = 29;
+  NodeManagementConfig management = 30;
 }
 
 message InstallToDiskResponse {
   bool accepted = 1;
   string message = 2;
   string luks_method = 3;
+}
+
+message NodeManagementConfig {
+  string management_address = 1;
+  repeated string ssh_listen_addresses = 2;
+  repeated string ssh_authorized_keys = 3;
+  optional bool ssh_password_authentication = 4;
+  repeated InterfaceAddress interfaces = 5;
+}
+
+message InterfaceAddress {
+  string name = 1;
+  repeated string cidrs = 2;
+}
+
+message GetInstallStateRequest {}
+
+message GetInstallStateResponse {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_LIVE_INSTALLER = 1;
+    STATE_INSTALLING = 2;
+    STATE_INSTALLED = 3;
+  }
+  State state = 1;
+  string install_log_path = 2;
+  string hostname = 3;
+  string node_id = 4;
+}
+
+message ApplyNodeConfigRequest {
+  uint64 generation = 1;
+  string node_id = 2;
+  NodeManagementConfig management = 3;
+}
+
+message ApplyNodeConfigResponse {
+  bool accepted = 1;
+  string message = 2;
+}
+
+message ConfirmNodeConfigRequest {
+  uint64 generation = 1;
+}
+
+message ConfirmNodeConfigResponse {
+  bool confirmed = 1;
+  string message = 2;
 }

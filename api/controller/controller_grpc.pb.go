@@ -135,6 +135,10 @@ const (
 	Controller_ListDiskLayouts_FullMethodName                 = "/kcore.controller.Controller/ListDiskLayouts"
 	Controller_DeleteDiskLayout_FullMethodName                = "/kcore.controller.Controller/DeleteDiskLayout"
 	Controller_ClassifyDiskLayout_FullMethodName              = "/kcore.controller.Controller/ClassifyDiskLayout"
+	Controller_PlanNodeSpec_FullMethodName                    = "/kcore.controller.Controller/PlanNodeSpec"
+	Controller_ApplyNodeSpec_FullMethodName                   = "/kcore.controller.Controller/ApplyNodeSpec"
+	Controller_GetNodeSpec_FullMethodName                     = "/kcore.controller.Controller/GetNodeSpec"
+	Controller_ListNodeSpecs_FullMethodName                   = "/kcore.controller.Controller/ListNodeSpecs"
 	Controller_CreateClusterUpdate_FullMethodName             = "/kcore.controller.Controller/CreateClusterUpdate"
 	Controller_GetClusterUpdate_FullMethodName                = "/kcore.controller.Controller/GetClusterUpdate"
 	Controller_ListClusterUpdates_FullMethodName              = "/kcore.controller.Controller/ListClusterUpdates"
@@ -437,6 +441,13 @@ type ControllerClient interface {
 	// persisting or dispatching to the node. Used by `kctl diff disklayout` so
 	// operators can see SAFE/DANGEROUS before applying.
 	ClassifyDiskLayout(ctx context.Context, in *ClassifyDiskLayoutRequest, opts ...grpc.CallOption) (*ClassifyDiskLayoutResponse, error)
+	// Node resource (kind: Node). spec_json is the canonical camelCase spec; see
+	// docs/node-resource.md. Plan is read-only and reports mutable and refused
+	// fields. Apply stores a new generation; the node reconciler pushes it.
+	PlanNodeSpec(ctx context.Context, in *PlanNodeSpecRequest, opts ...grpc.CallOption) (*PlanNodeSpecResponse, error)
+	ApplyNodeSpec(ctx context.Context, in *ApplyNodeSpecRequest, opts ...grpc.CallOption) (*ApplyNodeSpecResponse, error)
+	GetNodeSpec(ctx context.Context, in *GetNodeSpecRequest, opts ...grpc.CallOption) (*NodeSpecRecord, error)
+	ListNodeSpecs(ctx context.Context, in *ListNodeSpecsRequest, opts ...grpc.CallOption) (*ListNodeSpecsResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(ctx context.Context, in *CreateClusterUpdateRequest, opts ...grpc.CallOption) (*CreateClusterUpdateResponse, error)
 	GetClusterUpdate(ctx context.Context, in *GetClusterUpdateRequest, opts ...grpc.CallOption) (*GetClusterUpdateResponse, error)
@@ -1770,6 +1781,46 @@ func (c *controllerClient) ClassifyDiskLayout(ctx context.Context, in *ClassifyD
 	return out, nil
 }
 
+func (c *controllerClient) PlanNodeSpec(ctx context.Context, in *PlanNodeSpecRequest, opts ...grpc.CallOption) (*PlanNodeSpecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanNodeSpecResponse)
+	err := c.cc.Invoke(ctx, Controller_PlanNodeSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ApplyNodeSpec(ctx context.Context, in *ApplyNodeSpecRequest, opts ...grpc.CallOption) (*ApplyNodeSpecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyNodeSpecResponse)
+	err := c.cc.Invoke(ctx, Controller_ApplyNodeSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) GetNodeSpec(ctx context.Context, in *GetNodeSpecRequest, opts ...grpc.CallOption) (*NodeSpecRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NodeSpecRecord)
+	err := c.cc.Invoke(ctx, Controller_GetNodeSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ListNodeSpecs(ctx context.Context, in *ListNodeSpecsRequest, opts ...grpc.CallOption) (*ListNodeSpecsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListNodeSpecsResponse)
+	err := c.cc.Invoke(ctx, Controller_ListNodeSpecs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controllerClient) CreateClusterUpdate(ctx context.Context, in *CreateClusterUpdateRequest, opts ...grpc.CallOption) (*CreateClusterUpdateResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateClusterUpdateResponse)
@@ -3033,6 +3084,13 @@ type ControllerServer interface {
 	// persisting or dispatching to the node. Used by `kctl diff disklayout` so
 	// operators can see SAFE/DANGEROUS before applying.
 	ClassifyDiskLayout(context.Context, *ClassifyDiskLayoutRequest) (*ClassifyDiskLayoutResponse, error)
+	// Node resource (kind: Node). spec_json is the canonical camelCase spec; see
+	// docs/node-resource.md. Plan is read-only and reports mutable and refused
+	// fields. Apply stores a new generation; the node reconciler pushes it.
+	PlanNodeSpec(context.Context, *PlanNodeSpecRequest) (*PlanNodeSpecResponse, error)
+	ApplyNodeSpec(context.Context, *ApplyNodeSpecRequest) (*ApplyNodeSpecResponse, error)
+	GetNodeSpec(context.Context, *GetNodeSpecRequest) (*NodeSpecRecord, error)
+	ListNodeSpecs(context.Context, *ListNodeSpecsRequest) (*ListNodeSpecsResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(context.Context, *CreateClusterUpdateRequest) (*CreateClusterUpdateResponse, error)
 	GetClusterUpdate(context.Context, *GetClusterUpdateRequest) (*GetClusterUpdateResponse, error)
@@ -3529,6 +3587,18 @@ func (UnimplementedControllerServer) DeleteDiskLayout(context.Context, *DeleteDi
 }
 func (UnimplementedControllerServer) ClassifyDiskLayout(context.Context, *ClassifyDiskLayoutRequest) (*ClassifyDiskLayoutResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ClassifyDiskLayout not implemented")
+}
+func (UnimplementedControllerServer) PlanNodeSpec(context.Context, *PlanNodeSpecRequest) (*PlanNodeSpecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PlanNodeSpec not implemented")
+}
+func (UnimplementedControllerServer) ApplyNodeSpec(context.Context, *ApplyNodeSpecRequest) (*ApplyNodeSpecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyNodeSpec not implemented")
+}
+func (UnimplementedControllerServer) GetNodeSpec(context.Context, *GetNodeSpecRequest) (*NodeSpecRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNodeSpec not implemented")
+}
+func (UnimplementedControllerServer) ListNodeSpecs(context.Context, *ListNodeSpecsRequest) (*ListNodeSpecsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListNodeSpecs not implemented")
 }
 func (UnimplementedControllerServer) CreateClusterUpdate(context.Context, *CreateClusterUpdateRequest) (*CreateClusterUpdateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateClusterUpdate not implemented")
@@ -5924,6 +5994,78 @@ func _Controller_ClassifyDiskLayout_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Controller_PlanNodeSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanNodeSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).PlanNodeSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_PlanNodeSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).PlanNodeSpec(ctx, req.(*PlanNodeSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ApplyNodeSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyNodeSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ApplyNodeSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ApplyNodeSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ApplyNodeSpec(ctx, req.(*ApplyNodeSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_GetNodeSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNodeSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).GetNodeSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_GetNodeSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).GetNodeSpec(ctx, req.(*GetNodeSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ListNodeSpecs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListNodeSpecsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ListNodeSpecs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ListNodeSpecs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ListNodeSpecs(ctx, req.(*ListNodeSpecsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Controller_CreateClusterUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateClusterUpdateRequest)
 	if err := dec(in); err != nil {
@@ -8304,6 +8446,22 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ClassifyDiskLayout",
 			Handler:    _Controller_ClassifyDiskLayout_Handler,
+		},
+		{
+			MethodName: "PlanNodeSpec",
+			Handler:    _Controller_PlanNodeSpec_Handler,
+		},
+		{
+			MethodName: "ApplyNodeSpec",
+			Handler:    _Controller_ApplyNodeSpec_Handler,
+		},
+		{
+			MethodName: "GetNodeSpec",
+			Handler:    _Controller_GetNodeSpec_Handler,
+		},
+		{
+			MethodName: "ListNodeSpecs",
+			Handler:    _Controller_ListNodeSpecs_Handler,
 		},
 		{
 			MethodName: "CreateClusterUpdate",
