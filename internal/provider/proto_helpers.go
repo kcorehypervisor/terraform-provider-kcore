@@ -51,6 +51,8 @@ func storageBackendTypeToString(t pb.StorageBackendType) string {
 		return "lvm"
 	case pb.StorageBackendType_STORAGE_BACKEND_TYPE_ZFS:
 		return "zfs"
+	case pb.StorageBackendType_STORAGE_BACKEND_TYPE_CEPH:
+		return "ceph"
 	default:
 		return ""
 	}

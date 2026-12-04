@@ -68,7 +68,7 @@ func dataSourceNode() *schema.Resource {
 			"storage_backend": {
 				Type:        schema.TypeString,
 				Computed:    true,
-				Description: "Node storage backend (filesystem, lvm, zfs)",
+				Description: "Node storage backend (filesystem, lvm, zfs, ceph)",
 			},
 		},
 	}

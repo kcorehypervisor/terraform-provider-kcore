@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -30,6 +31,7 @@ func resourceNode() *schema.Resource {
 		DeprecationMessage: "Use kcore_cluster node blocks instead. kcore_node still works.",
 		CreateContext:      resourceNodeCreate,
 		ReadContext:        resourceNodeRead,
+		UpdateContext:      resourceNodeUpdate,
 		DeleteContext:      resourceNodeDelete,
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(30 * time.Minute),
@@ -86,7 +88,6 @@ func resourceNode() *schema.Resource {
 			"dc_id": {
 				Type:     schema.TypeString,
 				Optional: true,
-				ForceNew: true,
 				Default:  "DC1",
 			},
 			"hostname": {
@@ -111,6 +112,79 @@ func resourceNode() *schema.Resource {
 				ForceNew:    true,
 				Default:     true,
 				Description: "Dial the live installer without TLS. The ISO agent has no cluster certificate yet.",
+			},
+			"management": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				MaxItems:    1,
+				Description: "Management-plane bind configuration. Mutable on agent-only nodes; refused on controllers.",
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"address": {
+							Type:        schema.TypeString,
+							Optional:    true,
+							Description: "IPv4 address for node-agent, controller, dashboard, CRL and metrics. Empty means all interfaces.",
+						},
+					},
+				},
+			},
+			"ssh": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				MaxItems:    1,
+				Description: "SSH daemon configuration for the node. Mutable in place.",
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"listen_addresses": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Elem:        &schema.Schema{Type: schema.TypeString},
+							Description: "IPv4 addresses sshd listens on. Empty means all interfaces.",
+						},
+						"authorized_keys": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Elem:        &schema.Schema{Type: schema.TypeString},
+							Description: "OpenSSH public keys for root.",
+						},
+						"password_authentication": {
+							Type:        schema.TypeBool,
+							Optional:    true,
+							Default:     true,
+							Description: "Allow root password authentication over SSH.",
+						},
+					},
+				},
+			},
+			"network": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				MaxItems:    1,
+				Description: "Static network interface configuration for the node. Mutable in place.",
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"interfaces": {
+							Type:        schema.TypeList,
+							Optional:    true,
+							Description: "Static IPv4 CIDR addresses per kernel interface.",
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"name": {
+										Type:        schema.TypeString,
+										Required:    true,
+										Description: "Kernel interface name, e.g. enp2s0f1np1.",
+									},
+									"addresses": {
+										Type:        schema.TypeList,
+										Optional:    true,
+										Elem:        &schema.Schema{Type: schema.TypeString},
+										Description: "Static IPv4 CIDRs, e.g. 10.10.5.2/24.",
+									},
+								},
+							},
+						},
+					},
+				},
 			},
 			"controller_address": {
 				Type:        schema.TypeString,
@@ -228,6 +302,7 @@ func resourceNodeCreate(ctx context.Context, d *schema.ResourceData, meta interf
 		DcId:              s(d, "dc_id"),
 		Hostname:          s(d, "hostname"),
 		NodeId:            nodeID,
+		Management:        buildNodeManagementConfig(d),
 	})
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("install to disk: %w", err))
@@ -316,6 +391,168 @@ func resourceNodeRead(ctx context.Context, d *schema.ResourceData, meta interfac
 	_ = ctx
 	_ = meta
 	return nil
+}
+
+func resourceNodeUpdate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
+	specJSON, err := buildNodeSpecJSON(d)
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("build node spec: %w", err))
+	}
+	client := api(meta).controller
+	planResp, err := client.PlanNodeSpec(ctx, &pb.PlanNodeSpecRequest{
+		NodeId:   d.Id(),
+		SpecJson: specJSON,
+	})
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("plan node spec: %w", err))
+	}
+	if !planResp.Ok || len(planResp.RefusedFields) > 0 {
+		return diag.FromErr(fmt.Errorf("node spec update refused (%s): %s", strings.Join(planResp.RefusedFields, ", "), planResp.Message))
+	}
+	if planResp.Action == pb.ApplyAction_APPLY_ACTION_UNCHANGED {
+		return nil
+	}
+	applyResp, err := client.ApplyNodeSpec(ctx, &pb.ApplyNodeSpecRequest{
+		NodeId:   d.Id(),
+		SpecJson: specJSON,
+	})
+	if err != nil {
+		return diag.FromErr(fmt.Errorf("apply node spec: %w", err))
+	}
+	if applyResp.Message != "" {
+		_ = d.Set("message", applyResp.Message)
+	}
+	return nil
+}
+
+func buildNodeManagementConfig(d *schema.ResourceData) *nodepb.NodeManagementConfig {
+	mgmtList, _ := d.Get("management").([]interface{})
+	sshList, _ := d.Get("ssh").([]interface{})
+	netList, _ := d.Get("network").([]interface{})
+	if len(mgmtList) == 0 && len(sshList) == 0 && len(netList) == 0 {
+		return nil
+	}
+	cfg := &nodepb.NodeManagementConfig{}
+	if len(mgmtList) > 0 {
+		if m, ok := mgmtList[0].(map[string]interface{}); ok {
+			if addr, ok := m["address"].(string); ok {
+				cfg.ManagementAddress = strings.TrimSpace(addr)
+			}
+		}
+	}
+	if len(sshList) > 0 {
+		if m, ok := sshList[0].(map[string]interface{}); ok {
+			cfg.SshListenAddresses = rawStringSlice(m["listen_addresses"])
+			cfg.SshAuthorizedKeys = rawStringSlice(m["authorized_keys"])
+			if v, ok := m["password_authentication"].(bool); ok {
+				cfg.SshPasswordAuthentication = &v
+			}
+		}
+	}
+	if len(netList) > 0 {
+		if m, ok := netList[0].(map[string]interface{}); ok {
+			if ifaces, ok := m["interfaces"].([]interface{}); ok {
+				for _, raw := range ifaces {
+					im, ok := raw.(map[string]interface{})
+					if !ok {
+						continue
+					}
+					name, _ := im["name"].(string)
+					cidrs := rawStringSlice(im["addresses"])
+					if name != "" {
+						cfg.Interfaces = append(cfg.Interfaces, &nodepb.InterfaceAddress{
+							Name:  name,
+							Cidrs: cidrs,
+						})
+					}
+				}
+			}
+		}
+	}
+	return cfg
+}
+
+func buildNodeSpecJSON(d *schema.ResourceData) (string, error) {
+	runController := b(d, "bootstrap") || b(d, "run_controller")
+	join := strings.TrimSpace(s(d, "join_controller"))
+	joinList := []string{}
+	if join != "" {
+		joinList = []string{join}
+	}
+	spec := map[string]interface{}{
+		"dcId": s(d, "dc_id"),
+		"controller": map[string]interface{}{
+			"run":  runController,
+			"join": joinList,
+		},
+		"storage": map[string]interface{}{
+			"backend": s(d, "storage_backend"),
+		},
+	}
+	if h := strings.TrimSpace(s(d, "hostname")); h != "" {
+		spec["hostname"] = h
+	}
+	disks := map[string]interface{}{}
+	if osDisk := strings.TrimSpace(s(d, "os_disk")); osDisk != "" {
+		disks["osDisk"] = osDisk
+	}
+	if dataDisks := strList(d, "data_disk"); len(dataDisks) > 0 {
+		disks["dataDisks"] = dataDisks
+	}
+	if len(disks) > 0 {
+		spec["disks"] = disks
+	}
+	if mgmt := buildNodeManagementConfig(d); mgmt != nil {
+		if mgmt.ManagementAddress != "" {
+			spec["management"] = map[string]interface{}{
+				"address": mgmt.ManagementAddress,
+			}
+		}
+		if len(mgmt.SshListenAddresses) > 0 || len(mgmt.SshAuthorizedKeys) > 0 || mgmt.SshPasswordAuthentication != nil {
+			sshMap := map[string]interface{}{}
+			if len(mgmt.SshListenAddresses) > 0 {
+				sshMap["listenAddresses"] = mgmt.SshListenAddresses
+			}
+			if len(mgmt.SshAuthorizedKeys) > 0 {
+				sshMap["authorizedKeys"] = mgmt.SshAuthorizedKeys
+			}
+			if mgmt.SshPasswordAuthentication != nil {
+				sshMap["passwordAuthentication"] = *mgmt.SshPasswordAuthentication
+			}
+			spec["ssh"] = sshMap
+		}
+		if len(mgmt.Interfaces) > 0 {
+			ifaces := make([]map[string]interface{}, 0, len(mgmt.Interfaces))
+			for _, iface := range mgmt.Interfaces {
+				ifaces = append(ifaces, map[string]interface{}{
+					"name":      iface.Name,
+					"addresses": iface.Cidrs,
+				})
+			}
+			spec["network"] = map[string]interface{}{
+				"interfaces": ifaces,
+			}
+		}
+	}
+	raw, err := json.Marshal(spec)
+	if err != nil {
+		return "", err
+	}
+	return string(raw), nil
+}
+
+func rawStringSlice(v interface{}) []string {
+	items, ok := v.([]interface{})
+	if !ok || len(items) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if str, ok := item.(string); ok {
+			out = append(out, str)
+		}
+	}
+	return out
 }
 
 func resourceNodeDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
