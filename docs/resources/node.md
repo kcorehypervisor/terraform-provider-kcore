@@ -3,14 +3,12 @@
 page_title: "kcore_node Resource - kcore"
 subcategory: ""
 description: |-
-  Install a node from the live ISO. bootstrap marks the first controller. Other nodes join it through controller_address. A node that runs a controller waits until that controller accepts RPCs.
+  Install a node from the live ISO. bootstrap marks the first controller. Other nodes join it through controller_address.
 ---
 
 # kcore_node (Resource)
 
--> **Deprecated** Use [`kcore_cluster`](cluster.md) `node` blocks instead. `kcore_node` still works.
-
-Install a node from the live ISO (`kctl node install`). Set `bootstrap` on the first controller. Other nodes set `join_controller` to that node's `controller_address`, which makes Terraform create the bootstrap node first. When this node runs a controller, apply waits until that node's controller accepts RPCs. The install RPC returns when the script starts, and the script reboots the machine. Destroy drops Terraform state and leaves the installed disk in place.
+Install a node from the live ISO (`kctl node install`). Set `bootstrap` on the first controller. Other nodes set `join_controller` to that node's `controller_address`, which makes Terraform create the bootstrap node first. Destroy drops Terraform state and leaves the installed disk in place.
 
 ## Example Usage
 
@@ -60,8 +58,11 @@ resource "kcore_node" "worker_b" {
 - `hostname` (String)
 - `insecure` (Boolean) Dial the live installer without TLS. The ISO agent has no cluster certificate yet.
 - `join_controller` (String) Controller host:9090 to join. Set this to the bootstrap node's controller_address. Required unless bootstrap is true.
+- `management` (Block List, Max: 1) Management-plane bind configuration. Mutable on agent-only nodes; refused on controllers. (see [below for nested schema](#nestedblock--management))
+- `network` (Block List, Max: 1) Static network interface configuration for the node. Mutable in place. (see [below for nested schema](#nestedblock--network))
 - `node_id` (String)
 - `run_controller` (Boolean) Run a controller on this node. Implied by bootstrap. Additional controllers must also set join_controller.
+- `ssh` (Block List, Max: 1) SSH daemon configuration for the node. Mutable in place. (see [below for nested schema](#nestedblock--ssh))
 - `storage_backend` (String)
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 
@@ -71,6 +72,44 @@ resource "kcore_node" "worker_b" {
 - `id` (String) The ID of this resource.
 - `luks_method` (String)
 - `message` (String)
+
+<a id="nestedblock--management"></a>
+### Nested Schema for `management`
+
+Optional:
+
+- `address` (String) IPv4 address for node-agent, controller, dashboard, CRL and metrics. Empty means all interfaces.
+
+
+<a id="nestedblock--network"></a>
+### Nested Schema for `network`
+
+Optional:
+
+- `interfaces` (Block List) Static IPv4 CIDR addresses per kernel interface. (see [below for nested schema](#nestedblock--network--interfaces))
+
+<a id="nestedblock--network--interfaces"></a>
+### Nested Schema for `network.interfaces`
+
+Required:
+
+- `name` (String) Kernel interface name, e.g. enp2s0f1np1.
+
+Optional:
+
+- `addresses` (List of String) Static IPv4 CIDRs, e.g. 10.10.5.2/24.
+
+
+
+<a id="nestedblock--ssh"></a>
+### Nested Schema for `ssh`
+
+Optional:
+
+- `authorized_keys` (List of String) OpenSSH public keys for root.
+- `listen_addresses` (List of String) IPv4 addresses sshd listens on. Empty means all interfaces.
+- `password_authentication` (Boolean) Allow root password authentication over SSH.
+
 
 <a id="nestedblock--timeouts"></a>
 ### Nested Schema for `timeouts`
