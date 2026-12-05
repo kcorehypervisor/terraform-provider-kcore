@@ -196,7 +196,10 @@ func (c *apiClient) ensure() error {
 
 func (c *apiClient) dialOptions() ([]grpc.DialOption, error) {
 	if c.insecure || (c.tlsCertPath == "" && c.tlsKeyPath == "") {
-		return []grpc.DialOption{grpc.WithTransportCredentials(grpcinsecure.NewCredentials())}, nil
+		return []grpc.DialOption{
+			grpc.WithTransportCredentials(grpcinsecure.NewCredentials()),
+			grpc.WithUnaryInterceptor(apiInterceptor),
+		}, nil
 	}
 	if c.tlsCertPath == "" || c.tlsKeyPath == "" {
 		return nil, fmt.Errorf("tls_cert_path and tls_key_path must both be set")
@@ -245,5 +248,8 @@ func (c *apiClient) dialOptions() ([]grpc.DialOption, error) {
 			return err
 		}
 	}
-	return []grpc.DialOption{grpc.WithTransportCredentials(credentials.NewTLS(tlsConfig))}, nil
+	return []grpc.DialOption{
+		grpc.WithTransportCredentials(credentials.NewTLS(tlsConfig)),
+		grpc.WithUnaryInterceptor(apiInterceptor),
+	}, nil
 }
