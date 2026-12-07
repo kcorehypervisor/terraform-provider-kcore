@@ -74,7 +74,7 @@ func TestListDataSourcesAreRegistered(t *testing.T) {
 	sources := New().DataSourcesMap
 	for _, name := range []string{
 		"kcore_volumes", "kcore_security_groups", "kcore_ssh_keys", "kcore_operators",
-		"kcore_ingress_gateways", "kcore_ingress_routes", "kcore_waf_policies", "kcore_cluster_updates",
+		"kcore_ingress_gateways", "kcore_ingress_routes", "kcore_waf_policies", "kcore_mail_servers", "kcore_cluster_updates",
 	} {
 		if sources[name] == nil {
 			t.Errorf("%s is not registered", name)

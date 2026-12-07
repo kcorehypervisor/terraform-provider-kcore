@@ -91,6 +91,7 @@ func New() *schema.Provider {
 			"kcore_ingress_gateway":           resourceIngressGateway(),
 			"kcore_ingress_route":             resourceIngressRoute(),
 			"kcore_waf_policy":                resourceWafPolicy(),
+			"kcore_mail_server":               resourceMailServer(),
 			"kcore_postgresql":                resourcePostgresql(),
 		},
 		DataSourcesMap: map[string]*schema.Resource{
@@ -109,6 +110,7 @@ func New() *schema.Provider {
 			"kcore_ingress_gateways":    dataSourceIngressGateways(),
 			"kcore_ingress_routes":      dataSourceIngressRoutes(),
 			"kcore_waf_policies":        dataSourceWafPolicies(),
+			"kcore_mail_servers":        dataSourceMailServers(),
 			"kcore_cluster_updates":     dataSourceClusterUpdates(),
 		},
 		ConfigureContextFunc: providerConfigure,

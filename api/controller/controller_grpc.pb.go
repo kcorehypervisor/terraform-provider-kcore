@@ -186,6 +186,12 @@ const (
 	Controller_ListWafEvents_FullMethodName                   = "/kcore.controller.Controller/ListWafEvents"
 	Controller_SetIngressSecret_FullMethodName                = "/kcore.controller.Controller/SetIngressSecret"
 	Controller_ReportWafEvents_FullMethodName                 = "/kcore.controller.Controller/ReportWafEvents"
+	Controller_PlanMail_FullMethodName                        = "/kcore.controller.Controller/PlanMail"
+	Controller_CreateMailServer_FullMethodName                = "/kcore.controller.Controller/CreateMailServer"
+	Controller_GetMailServer_FullMethodName                   = "/kcore.controller.Controller/GetMailServer"
+	Controller_ListMailServers_FullMethodName                 = "/kcore.controller.Controller/ListMailServers"
+	Controller_DeleteMailServer_FullMethodName                = "/kcore.controller.Controller/DeleteMailServer"
+	Controller_SetMailAdminSecret_FullMethodName              = "/kcore.controller.Controller/SetMailAdminSecret"
 	Controller_CreateObjectStore_FullMethodName               = "/kcore.controller.Controller/CreateObjectStore"
 	Controller_GetObjectStore_FullMethodName                  = "/kcore.controller.Controller/GetObjectStore"
 	Controller_ListObjectStores_FullMethodName                = "/kcore.controller.Controller/ListObjectStores"
@@ -515,6 +521,14 @@ type ControllerClient interface {
 	SetIngressSecret(ctx context.Context, in *SetIngressSecretRequest, opts ...grpc.CallOption) (*SetIngressSecretResponse, error)
 	// Node agent -> controller: batches of Coraza audit events.
 	ReportWafEvents(ctx context.Context, in *ReportWafEventsRequest, opts ...grpc.CallOption) (*ReportWafEventsResponse, error)
+	// Mail server (Stalwart on a kcoreOS node). Specs travel as camelCase JSON.
+	PlanMail(ctx context.Context, in *PlanMailRequest, opts ...grpc.CallOption) (*PlanMailResponse, error)
+	CreateMailServer(ctx context.Context, in *CreateMailServerRequest, opts ...grpc.CallOption) (*CreateMailServerResponse, error)
+	GetMailServer(ctx context.Context, in *GetMailServerRequest, opts ...grpc.CallOption) (*GetMailServerResponse, error)
+	ListMailServers(ctx context.Context, in *ListMailServersRequest, opts ...grpc.CallOption) (*ListMailServersResponse, error)
+	DeleteMailServer(ctx context.Context, in *DeleteMailServerRequest, opts ...grpc.CallOption) (*DeleteMailServerResponse, error)
+	// Writes /etc/kcore/mail/admin-secret on the mail server's node.
+	SetMailAdminSecret(ctx context.Context, in *SetMailAdminSecretRequest, opts ...grpc.CallOption) (*SetMailAdminSecretResponse, error)
 	// ObjectStore (RGW) — S3-compatible object storage on Ceph.
 	CreateObjectStore(ctx context.Context, in *CreateObjectStoreRequest, opts ...grpc.CallOption) (*CreateObjectStoreResponse, error)
 	GetObjectStore(ctx context.Context, in *GetObjectStoreRequest, opts ...grpc.CallOption) (*GetObjectStoreResponse, error)
@@ -2291,6 +2305,66 @@ func (c *controllerClient) ReportWafEvents(ctx context.Context, in *ReportWafEve
 	return out, nil
 }
 
+func (c *controllerClient) PlanMail(ctx context.Context, in *PlanMailRequest, opts ...grpc.CallOption) (*PlanMailResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanMailResponse)
+	err := c.cc.Invoke(ctx, Controller_PlanMail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) CreateMailServer(ctx context.Context, in *CreateMailServerRequest, opts ...grpc.CallOption) (*CreateMailServerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateMailServerResponse)
+	err := c.cc.Invoke(ctx, Controller_CreateMailServer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) GetMailServer(ctx context.Context, in *GetMailServerRequest, opts ...grpc.CallOption) (*GetMailServerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMailServerResponse)
+	err := c.cc.Invoke(ctx, Controller_GetMailServer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ListMailServers(ctx context.Context, in *ListMailServersRequest, opts ...grpc.CallOption) (*ListMailServersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMailServersResponse)
+	err := c.cc.Invoke(ctx, Controller_ListMailServers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) DeleteMailServer(ctx context.Context, in *DeleteMailServerRequest, opts ...grpc.CallOption) (*DeleteMailServerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteMailServerResponse)
+	err := c.cc.Invoke(ctx, Controller_DeleteMailServer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) SetMailAdminSecret(ctx context.Context, in *SetMailAdminSecretRequest, opts ...grpc.CallOption) (*SetMailAdminSecretResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetMailAdminSecretResponse)
+	err := c.cc.Invoke(ctx, Controller_SetMailAdminSecret_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controllerClient) CreateObjectStore(ctx context.Context, in *CreateObjectStoreRequest, opts ...grpc.CallOption) (*CreateObjectStoreResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateObjectStoreResponse)
@@ -3158,6 +3232,14 @@ type ControllerServer interface {
 	SetIngressSecret(context.Context, *SetIngressSecretRequest) (*SetIngressSecretResponse, error)
 	// Node agent -> controller: batches of Coraza audit events.
 	ReportWafEvents(context.Context, *ReportWafEventsRequest) (*ReportWafEventsResponse, error)
+	// Mail server (Stalwart on a kcoreOS node). Specs travel as camelCase JSON.
+	PlanMail(context.Context, *PlanMailRequest) (*PlanMailResponse, error)
+	CreateMailServer(context.Context, *CreateMailServerRequest) (*CreateMailServerResponse, error)
+	GetMailServer(context.Context, *GetMailServerRequest) (*GetMailServerResponse, error)
+	ListMailServers(context.Context, *ListMailServersRequest) (*ListMailServersResponse, error)
+	DeleteMailServer(context.Context, *DeleteMailServerRequest) (*DeleteMailServerResponse, error)
+	// Writes /etc/kcore/mail/admin-secret on the mail server's node.
+	SetMailAdminSecret(context.Context, *SetMailAdminSecretRequest) (*SetMailAdminSecretResponse, error)
 	// ObjectStore (RGW) — S3-compatible object storage on Ceph.
 	CreateObjectStore(context.Context, *CreateObjectStoreRequest) (*CreateObjectStoreResponse, error)
 	GetObjectStore(context.Context, *GetObjectStoreRequest) (*GetObjectStoreResponse, error)
@@ -3740,6 +3822,24 @@ func (UnimplementedControllerServer) SetIngressSecret(context.Context, *SetIngre
 }
 func (UnimplementedControllerServer) ReportWafEvents(context.Context, *ReportWafEventsRequest) (*ReportWafEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReportWafEvents not implemented")
+}
+func (UnimplementedControllerServer) PlanMail(context.Context, *PlanMailRequest) (*PlanMailResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PlanMail not implemented")
+}
+func (UnimplementedControllerServer) CreateMailServer(context.Context, *CreateMailServerRequest) (*CreateMailServerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateMailServer not implemented")
+}
+func (UnimplementedControllerServer) GetMailServer(context.Context, *GetMailServerRequest) (*GetMailServerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMailServer not implemented")
+}
+func (UnimplementedControllerServer) ListMailServers(context.Context, *ListMailServersRequest) (*ListMailServersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMailServers not implemented")
+}
+func (UnimplementedControllerServer) DeleteMailServer(context.Context, *DeleteMailServerRequest) (*DeleteMailServerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteMailServer not implemented")
+}
+func (UnimplementedControllerServer) SetMailAdminSecret(context.Context, *SetMailAdminSecretRequest) (*SetMailAdminSecretResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetMailAdminSecret not implemented")
 }
 func (UnimplementedControllerServer) CreateObjectStore(context.Context, *CreateObjectStoreRequest) (*CreateObjectStoreResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateObjectStore not implemented")
@@ -6912,6 +7012,114 @@ func _Controller_ReportWafEvents_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Controller_PlanMail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanMailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).PlanMail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_PlanMail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).PlanMail(ctx, req.(*PlanMailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_CreateMailServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateMailServerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).CreateMailServer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_CreateMailServer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).CreateMailServer(ctx, req.(*CreateMailServerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_GetMailServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMailServerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).GetMailServer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_GetMailServer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).GetMailServer(ctx, req.(*GetMailServerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ListMailServers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMailServersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ListMailServers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ListMailServers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ListMailServers(ctx, req.(*ListMailServersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_DeleteMailServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMailServerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).DeleteMailServer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_DeleteMailServer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).DeleteMailServer(ctx, req.(*DeleteMailServerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_SetMailAdminSecret_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetMailAdminSecretRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).SetMailAdminSecret(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_SetMailAdminSecret_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).SetMailAdminSecret(ctx, req.(*SetMailAdminSecretRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Controller_CreateObjectStore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateObjectStoreRequest)
 	if err := dec(in); err != nil {
@@ -8650,6 +8858,30 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReportWafEvents",
 			Handler:    _Controller_ReportWafEvents_Handler,
+		},
+		{
+			MethodName: "PlanMail",
+			Handler:    _Controller_PlanMail_Handler,
+		},
+		{
+			MethodName: "CreateMailServer",
+			Handler:    _Controller_CreateMailServer_Handler,
+		},
+		{
+			MethodName: "GetMailServer",
+			Handler:    _Controller_GetMailServer_Handler,
+		},
+		{
+			MethodName: "ListMailServers",
+			Handler:    _Controller_ListMailServers_Handler,
+		},
+		{
+			MethodName: "DeleteMailServer",
+			Handler:    _Controller_DeleteMailServer_Handler,
+		},
+		{
+			MethodName: "SetMailAdminSecret",
+			Handler:    _Controller_SetMailAdminSecret_Handler,
 		},
 		{
 			MethodName: "CreateObjectStore",
