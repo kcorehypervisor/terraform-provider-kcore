@@ -139,6 +139,11 @@ const (
 	Controller_ApplyNodeSpec_FullMethodName                   = "/kcore.controller.Controller/ApplyNodeSpec"
 	Controller_GetNodeSpec_FullMethodName                     = "/kcore.controller.Controller/GetNodeSpec"
 	Controller_ListNodeSpecs_FullMethodName                   = "/kcore.controller.Controller/ListNodeSpecs"
+	Controller_PlanNixConfigSpec_FullMethodName               = "/kcore.controller.Controller/PlanNixConfigSpec"
+	Controller_ApplyNixConfigSpec_FullMethodName              = "/kcore.controller.Controller/ApplyNixConfigSpec"
+	Controller_GetNixConfigSpec_FullMethodName                = "/kcore.controller.Controller/GetNixConfigSpec"
+	Controller_ListNixConfigSpecs_FullMethodName              = "/kcore.controller.Controller/ListNixConfigSpecs"
+	Controller_DeleteNixConfigSpec_FullMethodName             = "/kcore.controller.Controller/DeleteNixConfigSpec"
 	Controller_CreateClusterUpdate_FullMethodName             = "/kcore.controller.Controller/CreateClusterUpdate"
 	Controller_GetClusterUpdate_FullMethodName                = "/kcore.controller.Controller/GetClusterUpdate"
 	Controller_ListClusterUpdates_FullMethodName              = "/kcore.controller.Controller/ListClusterUpdates"
@@ -454,6 +459,13 @@ type ControllerClient interface {
 	ApplyNodeSpec(ctx context.Context, in *ApplyNodeSpecRequest, opts ...grpc.CallOption) (*ApplyNodeSpecResponse, error)
 	GetNodeSpec(ctx context.Context, in *GetNodeSpecRequest, opts ...grpc.CallOption) (*NodeSpecRecord, error)
 	ListNodeSpecs(ctx context.Context, in *ListNodeSpecsRequest, opts ...grpc.CallOption) (*ListNodeSpecsResponse, error)
+	// Operator Nix (kind: NixConfig). Fragments land in /etc/nixos/operator.d
+	// on selected nodes. See docs/nix-config.md. ApplyNixConfig stays for VMs.
+	PlanNixConfigSpec(ctx context.Context, in *PlanNixConfigSpecRequest, opts ...grpc.CallOption) (*PlanNixConfigSpecResponse, error)
+	ApplyNixConfigSpec(ctx context.Context, in *ApplyNixConfigSpecRequest, opts ...grpc.CallOption) (*ApplyNixConfigSpecResponse, error)
+	GetNixConfigSpec(ctx context.Context, in *GetNixConfigSpecRequest, opts ...grpc.CallOption) (*NixConfigSpecRecord, error)
+	ListNixConfigSpecs(ctx context.Context, in *ListNixConfigSpecsRequest, opts ...grpc.CallOption) (*ListNixConfigSpecsResponse, error)
+	DeleteNixConfigSpec(ctx context.Context, in *DeleteNixConfigSpecRequest, opts ...grpc.CallOption) (*DeleteNixConfigSpecResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(ctx context.Context, in *CreateClusterUpdateRequest, opts ...grpc.CallOption) (*CreateClusterUpdateResponse, error)
 	GetClusterUpdate(ctx context.Context, in *GetClusterUpdateRequest, opts ...grpc.CallOption) (*GetClusterUpdateResponse, error)
@@ -1835,6 +1847,56 @@ func (c *controllerClient) ListNodeSpecs(ctx context.Context, in *ListNodeSpecsR
 	return out, nil
 }
 
+func (c *controllerClient) PlanNixConfigSpec(ctx context.Context, in *PlanNixConfigSpecRequest, opts ...grpc.CallOption) (*PlanNixConfigSpecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PlanNixConfigSpecResponse)
+	err := c.cc.Invoke(ctx, Controller_PlanNixConfigSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ApplyNixConfigSpec(ctx context.Context, in *ApplyNixConfigSpecRequest, opts ...grpc.CallOption) (*ApplyNixConfigSpecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyNixConfigSpecResponse)
+	err := c.cc.Invoke(ctx, Controller_ApplyNixConfigSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) GetNixConfigSpec(ctx context.Context, in *GetNixConfigSpecRequest, opts ...grpc.CallOption) (*NixConfigSpecRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NixConfigSpecRecord)
+	err := c.cc.Invoke(ctx, Controller_GetNixConfigSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ListNixConfigSpecs(ctx context.Context, in *ListNixConfigSpecsRequest, opts ...grpc.CallOption) (*ListNixConfigSpecsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListNixConfigSpecsResponse)
+	err := c.cc.Invoke(ctx, Controller_ListNixConfigSpecs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) DeleteNixConfigSpec(ctx context.Context, in *DeleteNixConfigSpecRequest, opts ...grpc.CallOption) (*DeleteNixConfigSpecResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNixConfigSpecResponse)
+	err := c.cc.Invoke(ctx, Controller_DeleteNixConfigSpec_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controllerClient) CreateClusterUpdate(ctx context.Context, in *CreateClusterUpdateRequest, opts ...grpc.CallOption) (*CreateClusterUpdateResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateClusterUpdateResponse)
@@ -3165,6 +3227,13 @@ type ControllerServer interface {
 	ApplyNodeSpec(context.Context, *ApplyNodeSpecRequest) (*ApplyNodeSpecResponse, error)
 	GetNodeSpec(context.Context, *GetNodeSpecRequest) (*NodeSpecRecord, error)
 	ListNodeSpecs(context.Context, *ListNodeSpecsRequest) (*ListNodeSpecsResponse, error)
+	// Operator Nix (kind: NixConfig). Fragments land in /etc/nixos/operator.d
+	// on selected nodes. See docs/nix-config.md. ApplyNixConfig stays for VMs.
+	PlanNixConfigSpec(context.Context, *PlanNixConfigSpecRequest) (*PlanNixConfigSpecResponse, error)
+	ApplyNixConfigSpec(context.Context, *ApplyNixConfigSpecRequest) (*ApplyNixConfigSpecResponse, error)
+	GetNixConfigSpec(context.Context, *GetNixConfigSpecRequest) (*NixConfigSpecRecord, error)
+	ListNixConfigSpecs(context.Context, *ListNixConfigSpecsRequest) (*ListNixConfigSpecsResponse, error)
+	DeleteNixConfigSpec(context.Context, *DeleteNixConfigSpecRequest) (*DeleteNixConfigSpecResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(context.Context, *CreateClusterUpdateRequest) (*CreateClusterUpdateResponse, error)
 	GetClusterUpdate(context.Context, *GetClusterUpdateRequest) (*GetClusterUpdateResponse, error)
@@ -3681,6 +3750,21 @@ func (UnimplementedControllerServer) GetNodeSpec(context.Context, *GetNodeSpecRe
 }
 func (UnimplementedControllerServer) ListNodeSpecs(context.Context, *ListNodeSpecsRequest) (*ListNodeSpecsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListNodeSpecs not implemented")
+}
+func (UnimplementedControllerServer) PlanNixConfigSpec(context.Context, *PlanNixConfigSpecRequest) (*PlanNixConfigSpecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PlanNixConfigSpec not implemented")
+}
+func (UnimplementedControllerServer) ApplyNixConfigSpec(context.Context, *ApplyNixConfigSpecRequest) (*ApplyNixConfigSpecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyNixConfigSpec not implemented")
+}
+func (UnimplementedControllerServer) GetNixConfigSpec(context.Context, *GetNixConfigSpecRequest) (*NixConfigSpecRecord, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNixConfigSpec not implemented")
+}
+func (UnimplementedControllerServer) ListNixConfigSpecs(context.Context, *ListNixConfigSpecsRequest) (*ListNixConfigSpecsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListNixConfigSpecs not implemented")
+}
+func (UnimplementedControllerServer) DeleteNixConfigSpec(context.Context, *DeleteNixConfigSpecRequest) (*DeleteNixConfigSpecResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteNixConfigSpec not implemented")
 }
 func (UnimplementedControllerServer) CreateClusterUpdate(context.Context, *CreateClusterUpdateRequest) (*CreateClusterUpdateResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateClusterUpdate not implemented")
@@ -6162,6 +6246,96 @@ func _Controller_ListNodeSpecs_Handler(srv interface{}, ctx context.Context, dec
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ControllerServer).ListNodeSpecs(ctx, req.(*ListNodeSpecsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_PlanNixConfigSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanNixConfigSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).PlanNixConfigSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_PlanNixConfigSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).PlanNixConfigSpec(ctx, req.(*PlanNixConfigSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ApplyNixConfigSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyNixConfigSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ApplyNixConfigSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ApplyNixConfigSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ApplyNixConfigSpec(ctx, req.(*ApplyNixConfigSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_GetNixConfigSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNixConfigSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).GetNixConfigSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_GetNixConfigSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).GetNixConfigSpec(ctx, req.(*GetNixConfigSpecRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ListNixConfigSpecs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListNixConfigSpecsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ListNixConfigSpecs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ListNixConfigSpecs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ListNixConfigSpecs(ctx, req.(*ListNixConfigSpecsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_DeleteNixConfigSpec_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteNixConfigSpecRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).DeleteNixConfigSpec(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_DeleteNixConfigSpec_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).DeleteNixConfigSpec(ctx, req.(*DeleteNixConfigSpecRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -8670,6 +8844,26 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListNodeSpecs",
 			Handler:    _Controller_ListNodeSpecs_Handler,
+		},
+		{
+			MethodName: "PlanNixConfigSpec",
+			Handler:    _Controller_PlanNixConfigSpec_Handler,
+		},
+		{
+			MethodName: "ApplyNixConfigSpec",
+			Handler:    _Controller_ApplyNixConfigSpec_Handler,
+		},
+		{
+			MethodName: "GetNixConfigSpec",
+			Handler:    _Controller_GetNixConfigSpec_Handler,
+		},
+		{
+			MethodName: "ListNixConfigSpecs",
+			Handler:    _Controller_ListNixConfigSpecs_Handler,
+		},
+		{
+			MethodName: "DeleteNixConfigSpec",
+			Handler:    _Controller_DeleteNixConfigSpec_Handler,
 		},
 		{
 			MethodName: "CreateClusterUpdate",
