@@ -31,7 +31,7 @@ func resourceMailServer() *schema.Resource {
 				Type:        schema.TypeString,
 				Optional:    true,
 				Sensitive:   true,
-				Description: "Password or hash for the Stalwart fallback `admin` account. Written to `/etc/kcore/mail/admin-secret` on the node. Required on create; omit on later applies to leave the file alone.",
+				Description: "Password or hash for the Stalwart fallback `admin` account. Written to `/etc/kcore/mail/admin-secret` on the node. Omit on a later apply to leave the file alone. Apply fails until this is set, and the MailServer stays in state so the next apply can supply it.",
 			},
 			"wait_for_ready": {
 				Type:        schema.TypeBool,
@@ -64,8 +64,13 @@ func resourceMailServerUpsert(ctx context.Context, d *schema.ResourceData, meta 
 		Name:     name,
 		SpecJson: specJSON,
 	}
-	if secret := s(d, "admin_secret"); secret != "" {
-		req.AdminSecret = []byte(secret)
+	// The secret stays in config. Sending it on every apply makes the controller
+	// treat the password as new. Send it only when this resource is created or
+	// the operator changed the value.
+	if d.IsNewResource() || d.HasChange("admin_secret") {
+		if secret := s(d, "admin_secret"); secret != "" {
+			req.AdminSecret = []byte(secret)
+		}
 	}
 	resp, err := client.CreateMailServer(ctx, req)
 	if err != nil {
@@ -97,10 +102,10 @@ func waitForMailServer(ctx context.Context, client pb.ControllerClient, name str
 		} else {
 			status := resp.GetServer().GetStatus()
 			last = fmt.Sprintf("phase %s, observed generation %d of %d: %s", status.GetPhase(), status.GetObservedGeneration(), generation, status.GetMessage())
-			if status.GetPhase() == "failed" {
-				return fmt.Errorf("mail server %s failed: %s", name, status.GetMessage())
+			if err := mailTerminalError(name, status, generation); err != nil {
+				return err
 			}
-			if status.GetPhase() == "ready" && status.GetObservedGeneration() >= generation {
+			if mailIsReady(status, generation) {
 				return nil
 			}
 		}
@@ -113,6 +118,26 @@ func waitForMailServer(ctx context.Context, client pb.ControllerClient, name str
 		case <-time.After(10 * time.Second):
 		}
 	}
+}
+
+// mailTerminalError is a finished failure. A missing secret is terminal so
+// apply does not sit in wait_for_ready for half an hour.
+func mailTerminalError(name string, status *pb.MailServerStatus, _ int64) error {
+	if status.GetPhase() == "failed" {
+		return fmt.Errorf("mail server %s failed: %s", name, status.GetMessage())
+	}
+	if !status.GetAdminSecretSet() {
+		detail := status.GetMessage()
+		if detail == "" {
+			detail = "admin secret is not set"
+		}
+		return fmt.Errorf("mail server %s needs admin_secret before it can become ready: %s", name, detail)
+	}
+	return nil
+}
+
+func mailIsReady(status *pb.MailServerStatus, generation int64) bool {
+	return status.GetAdminSecretSet() && status.GetPhase() == "ready" && status.GetObservedGeneration() >= generation
 }
 
 func resourceMailServerRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
@@ -130,6 +155,8 @@ func resourceMailServerRead(ctx context.Context, d *schema.ResourceData, meta in
 		return nil
 	}
 	d.Set("name", server.GetName())
+	// The controller fills defaults (httpPort, manageSieve, acme.staging).
+	// Writing that JSON back into state drifts from a config that omitted them.
 	d.Set("generation", server.GetGeneration())
 	status := server.GetStatus()
 	d.Set("phase", status.GetPhase())

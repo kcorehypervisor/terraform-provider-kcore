@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -11,7 +12,7 @@ import (
 
 func resourceCephCluster() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Ceph cluster (`kctl create ceph-cluster`).",
+		Description:   "Ceph cluster (`kctl create ceph-cluster`). Set `node` for a cluster kcore runs, or `external` for a Ceph cluster kcore only maps (including croit, once the key and mons are known).",
 		CreateContext: resourceCephUpsert,
 		ReadContext:   resourceCephRead,
 		UpdateContext: resourceCephUpsert,
@@ -19,15 +20,16 @@ func resourceCephCluster() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			"name":            {Type: schema.TypeString, Required: true, ForceNew: true},
 			"fsid":            {Type: schema.TypeString, Optional: true},
-			"public_network":  {Type: schema.TypeString, Required: true},
+			"public_network":  {Type: schema.TypeString, Optional: true, Description: "Required for a cluster kcore runs. Optional for external."},
 			"cluster_network": {Type: schema.TypeString, Optional: true},
 			"size":            {Type: schema.TypeInt, Optional: true, Default: 3},
 			"min_size":        {Type: schema.TypeInt, Optional: true, Default: 2},
 			"force_wipe":      {Type: schema.TypeBool, Optional: true},
 			"encrypt_osds":    {Type: schema.TypeBool, Optional: true},
 			"node": {
-				Type:     schema.TypeList,
-				Required: true,
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "Member hosts. Required unless `external` is set.",
 				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
 					"node_id":       {Type: schema.TypeString, Required: true},
 					"mon_addr":      {Type: schema.TypeString, Optional: true},
@@ -36,6 +38,33 @@ func resourceCephCluster() *schema.Resource {
 					"cluster_iface": {Type: schema.TypeString, Optional: true},
 					"osd_device":    {Type: schema.TypeString, Required: true},
 					"osd_devices":   {Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}},
+				}},
+			},
+			"external": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				MaxItems:    1,
+				ForceNew:    true,
+				Description: "Use a Ceph cluster kcore does not run. Mutually exclusive with node. For croit, put the mon list, pool, and client key here.",
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+					"mon_hosts":      {Type: schema.TypeString, Required: true, Description: "Comma-separated mon_host list."},
+					"pool":           {Type: schema.TypeString, Required: true},
+					"client_name":    {Type: schema.TypeString, Optional: true, Description: "cephx entity. Empty means client.kcore."},
+					"client_keyring": {Type: schema.TypeString, Optional: true, Sensitive: true, Description: "Keyring body. The controller never returns it."},
+					"mode":           {Type: schema.TypeString, Optional: true},
+					"provider":       {Type: schema.TypeString, Optional: true, Description: "generic or croit."},
+					"ui_url":         {Type: schema.TypeString, Optional: true, Description: "Operator-facing storage UI."},
+					"clients":        {Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeString}, Description: "Node ids that receive the client config. Empty means every client."},
+					"croit": {
+						Type:     schema.TypeList,
+						Optional: true,
+						MaxItems: 1,
+						Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+							"api_url":    {Type: schema.TypeString, Required: true, Description: "croit REST API base, normally https://croit-mgmt/api."},
+							"token_file": {Type: schema.TypeString, Required: true, Description: "File on the controller host containing only the bearer token."},
+							"access":     {Type: schema.TypeString, Optional: true, Description: "read or write."},
+						}},
+					},
 				}},
 			},
 			"phase":          {Type: schema.TypeString, Computed: true},
@@ -72,11 +101,51 @@ func cephFromState(d *schema.ResourceData) *pb.CephCluster {
 		}
 		spec.Nodes = append(spec.Nodes, n)
 	}
+	if ext, ok := d.Get("external").([]interface{}); ok && len(ext) == 1 && ext[0] != nil {
+		m := ext[0].(map[string]interface{})
+		extSpec := &pb.CephExternalSpec{
+			MonHosts:      m["mon_hosts"].(string),
+			Pool:          m["pool"].(string),
+			ClientName:    m["client_name"].(string),
+			ClientKeyring: m["client_keyring"].(string),
+			Mode:          m["mode"].(string),
+			Provider:      m["provider"].(string),
+			UiUrl:         m["ui_url"].(string),
+		}
+		if clients, ok := m["clients"].([]interface{}); ok {
+			for _, client := range clients {
+				extSpec.Clients = append(extSpec.Clients, client.(string))
+			}
+		}
+		if croit, ok := m["croit"].([]interface{}); ok && len(croit) == 1 && croit[0] != nil {
+			c := croit[0].(map[string]interface{})
+			extSpec.Croit = &pb.CephExternalCroitSpec{
+				ApiUrl:    c["api_url"].(string),
+				TokenFile: c["token_file"].(string),
+				Access:    c["access"].(string),
+			}
+		}
+		spec.External = extSpec
+	}
 	return &pb.CephCluster{Name: s(d, "name"), Spec: spec}
 }
 
+func cephValidate(spec *pb.CephClusterSpec) error {
+	if spec.GetExternal() != nil && len(spec.Nodes) > 0 {
+		return fmt.Errorf("external and node are mutually exclusive")
+	}
+	if spec.GetExternal() == nil && len(spec.Nodes) == 0 {
+		return fmt.Errorf("at least one node is required unless external is set")
+	}
+	return nil
+}
+
 func resourceCephUpsert(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	resp, err := api(meta).controller.CreateCephCluster(ctx, &pb.CreateCephClusterRequest{CephCluster: cephFromState(d)})
+	cluster := cephFromState(d)
+	if err := cephValidate(cluster.Spec); err != nil {
+		return diag.FromErr(err)
+	}
+	resp, err := api(meta).controller.CreateCephCluster(ctx, &pb.CreateCephClusterRequest{CephCluster: cluster})
 	if err != nil {
 		return diag.FromErr(err)
 	}

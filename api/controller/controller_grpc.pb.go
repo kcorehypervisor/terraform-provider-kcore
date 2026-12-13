@@ -8,6 +8,7 @@ package controller
 
 import (
 	context "context"
+	api "github.com/kcorehypervisor/terraform-provider-kcore/api/api"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -19,6 +20,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Controller_GetApiInfo_FullMethodName                      = "/kcore.controller.Controller/GetApiInfo"
 	Controller_RegisterNode_FullMethodName                    = "/kcore.controller.Controller/RegisterNode"
 	Controller_Heartbeat_FullMethodName                       = "/kcore.controller.Controller/Heartbeat"
 	Controller_SyncVmState_FullMethodName                     = "/kcore.controller.Controller/SyncVmState"
@@ -100,6 +102,7 @@ const (
 	Controller_CreateVolume_FullMethodName                    = "/kcore.controller.Controller/CreateVolume"
 	Controller_GetVolume_FullMethodName                       = "/kcore.controller.Controller/GetVolume"
 	Controller_AttachVolume_FullMethodName                    = "/kcore.controller.Controller/AttachVolume"
+	Controller_AttachSharedFilesystem_FullMethodName          = "/kcore.controller.Controller/AttachSharedFilesystem"
 	Controller_DetachVolume_FullMethodName                    = "/kcore.controller.Controller/DetachVolume"
 	Controller_DeleteVolume_FullMethodName                    = "/kcore.controller.Controller/DeleteVolume"
 	Controller_ListVmOperations_FullMethodName                = "/kcore.controller.Controller/ListVmOperations"
@@ -209,6 +212,9 @@ const (
 	Controller_GetOperator_FullMethodName                     = "/kcore.controller.Controller/GetOperator"
 	Controller_GrantOperatorRole_FullMethodName               = "/kcore.controller.Controller/GrantOperatorRole"
 	Controller_RevokeOperatorRole_FullMethodName              = "/kcore.controller.Controller/RevokeOperatorRole"
+	Controller_GrantOperatorPermission_FullMethodName         = "/kcore.controller.Controller/GrantOperatorPermission"
+	Controller_RevokeOperatorPermission_FullMethodName        = "/kcore.controller.Controller/RevokeOperatorPermission"
+	Controller_ListOperatorGrants_FullMethodName              = "/kcore.controller.Controller/ListOperatorGrants"
 	Controller_IssueOperatorCert_FullMethodName               = "/kcore.controller.Controller/IssueOperatorCert"
 	Controller_PlanKubernetesCluster_FullMethodName           = "/kcore.controller.Controller/PlanKubernetesCluster"
 	Controller_CreateKubernetesCluster_FullMethodName         = "/kcore.controller.Controller/CreateKubernetesCluster"
@@ -265,6 +271,9 @@ const (
 //
 // Controller service - orchestrates VMs across nodes
 type ControllerClient interface {
+	// API compatibility identity. Exempt from the version interceptor.
+	// See docs/api-compatibility.md.
+	GetApiInfo(ctx context.Context, in *api.GetApiInfoRequest, opts ...grpc.CallOption) (*api.ApiInfo, error)
 	// Node registration and heartbeat
 	RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error)
 	Heartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error)
@@ -359,6 +368,7 @@ type ControllerClient interface {
 	BackupCluster(ctx context.Context, in *BackupClusterRequest, opts ...grpc.CallOption) (*BackupClusterResponse, error)
 	// Replace the controller database from a snapshot. `confirm` must be true.
 	RestoreCluster(ctx context.Context, in *RestoreClusterRequest, opts ...grpc.CallOption) (*RestoreClusterResponse, error)
+	// Deprecated: Do not use.
 	// Certificate rotation
 	// DEPRECATED: ships a controller-generated private key over the wire. Use
 	// SignNodeCsr, which keeps the node private key on the node. Kept so older
@@ -397,6 +407,9 @@ type ControllerClient interface {
 	CreateVolume(ctx context.Context, in *CreateVolumeRequest, opts ...grpc.CallOption) (*CreateVolumeResponse, error)
 	GetVolume(ctx context.Context, in *GetVolumeRequest, opts ...grpc.CallOption) (*GetVolumeResponse, error)
 	AttachVolume(ctx context.Context, in *AttachVolumeRequest, opts ...grpc.CallOption) (*AttachVolumeResponse, error)
+	// virtio-fs: share a SharedFilesystem into a stopped VM. Cold migrate only.
+	// feature: shared-filesystem since: 0.9.2
+	AttachSharedFilesystem(ctx context.Context, in *AttachSharedFilesystemRequest, opts ...grpc.CallOption) (*AttachSharedFilesystemResponse, error)
 	DetachVolume(ctx context.Context, in *DetachVolumeRequest, opts ...grpc.CallOption) (*DetachVolumeResponse, error)
 	DeleteVolume(ctx context.Context, in *DeleteVolumeRequest, opts ...grpc.CallOption) (*DeleteVolumeResponse, error)
 	// Long-running VM operations (live migrate progress / cancel).
@@ -461,10 +474,15 @@ type ControllerClient interface {
 	ListNodeSpecs(ctx context.Context, in *ListNodeSpecsRequest, opts ...grpc.CallOption) (*ListNodeSpecsResponse, error)
 	// Operator Nix (kind: NixConfig). Fragments land in /etc/nixos/operator.d
 	// on selected nodes. See docs/nix-config.md. ApplyNixConfig stays for VMs.
+	// feature: nix-config since: 0.9.2
 	PlanNixConfigSpec(ctx context.Context, in *PlanNixConfigSpecRequest, opts ...grpc.CallOption) (*PlanNixConfigSpecResponse, error)
+	// feature: nix-config since: 0.9.2
 	ApplyNixConfigSpec(ctx context.Context, in *ApplyNixConfigSpecRequest, opts ...grpc.CallOption) (*ApplyNixConfigSpecResponse, error)
+	// feature: nix-config since: 0.9.2
 	GetNixConfigSpec(ctx context.Context, in *GetNixConfigSpecRequest, opts ...grpc.CallOption) (*NixConfigSpecRecord, error)
+	// feature: nix-config since: 0.9.2
 	ListNixConfigSpecs(ctx context.Context, in *ListNixConfigSpecsRequest, opts ...grpc.CallOption) (*ListNixConfigSpecsResponse, error)
+	// feature: nix-config since: 0.9.2
 	DeleteNixConfigSpec(ctx context.Context, in *DeleteNixConfigSpecRequest, opts ...grpc.CallOption) (*DeleteNixConfigSpecResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(ctx context.Context, in *CreateClusterUpdateRequest, opts ...grpc.CallOption) (*CreateClusterUpdateResponse, error)
@@ -534,12 +552,18 @@ type ControllerClient interface {
 	// Node agent -> controller: batches of Coraza audit events.
 	ReportWafEvents(ctx context.Context, in *ReportWafEventsRequest, opts ...grpc.CallOption) (*ReportWafEventsResponse, error)
 	// Mail server (Stalwart on a kcoreOS node). Specs travel as camelCase JSON.
+	// feature: mail since: 0.9.1
 	PlanMail(ctx context.Context, in *PlanMailRequest, opts ...grpc.CallOption) (*PlanMailResponse, error)
+	// feature: mail since: 0.9.1
 	CreateMailServer(ctx context.Context, in *CreateMailServerRequest, opts ...grpc.CallOption) (*CreateMailServerResponse, error)
+	// feature: mail since: 0.9.1
 	GetMailServer(ctx context.Context, in *GetMailServerRequest, opts ...grpc.CallOption) (*GetMailServerResponse, error)
+	// feature: mail since: 0.9.1
 	ListMailServers(ctx context.Context, in *ListMailServersRequest, opts ...grpc.CallOption) (*ListMailServersResponse, error)
+	// feature: mail since: 0.9.1
 	DeleteMailServer(ctx context.Context, in *DeleteMailServerRequest, opts ...grpc.CallOption) (*DeleteMailServerResponse, error)
 	// Writes /etc/kcore/mail/admin-secret on the mail server's node.
+	// feature: mail since: 0.9.1
 	SetMailAdminSecret(ctx context.Context, in *SetMailAdminSecretRequest, opts ...grpc.CallOption) (*SetMailAdminSecretResponse, error)
 	// ObjectStore (RGW) — S3-compatible object storage on Ceph.
 	CreateObjectStore(ctx context.Context, in *CreateObjectStoreRequest, opts ...grpc.CallOption) (*CreateObjectStoreResponse, error)
@@ -555,6 +579,9 @@ type ControllerClient interface {
 	GetOperator(ctx context.Context, in *GetOperatorRequest, opts ...grpc.CallOption) (*GetOperatorResponse, error)
 	GrantOperatorRole(ctx context.Context, in *GrantOperatorRoleRequest, opts ...grpc.CallOption) (*GrantOperatorRoleResponse, error)
 	RevokeOperatorRole(ctx context.Context, in *RevokeOperatorRoleRequest, opts ...grpc.CallOption) (*RevokeOperatorRoleResponse, error)
+	GrantOperatorPermission(ctx context.Context, in *GrantOperatorPermissionRequest, opts ...grpc.CallOption) (*GrantOperatorPermissionResponse, error)
+	RevokeOperatorPermission(ctx context.Context, in *RevokeOperatorPermissionRequest, opts ...grpc.CallOption) (*RevokeOperatorPermissionResponse, error)
+	ListOperatorGrants(ctx context.Context, in *ListOperatorGrantsRequest, opts ...grpc.CallOption) (*ListOperatorGrantsResponse, error)
 	IssueOperatorCert(ctx context.Context, in *IssueOperatorCertRequest, opts ...grpc.CallOption) (*IssueOperatorCertResponse, error)
 	// Kubernetes cluster lifecycle
 	PlanKubernetesCluster(ctx context.Context, in *PlanKubernetesClusterRequest, opts ...grpc.CallOption) (*PlanKubernetesClusterResponse, error)
@@ -621,6 +648,16 @@ type controllerClient struct {
 
 func NewControllerClient(cc grpc.ClientConnInterface) ControllerClient {
 	return &controllerClient{cc}
+}
+
+func (c *controllerClient) GetApiInfo(ctx context.Context, in *api.GetApiInfoRequest, opts ...grpc.CallOption) (*api.ApiInfo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(api.ApiInfo)
+	err := c.cc.Invoke(ctx, Controller_GetApiInfo_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *controllerClient) RegisterNode(ctx context.Context, in *RegisterNodeRequest, opts ...grpc.CallOption) (*RegisterNodeResponse, error) {
@@ -1245,6 +1282,7 @@ func (c *controllerClient) RestoreCluster(ctx context.Context, in *RestoreCluste
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *controllerClient) RenewNodeCert(ctx context.Context, in *RenewNodeCertRequest, opts ...grpc.CallOption) (*RenewNodeCertResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RenewNodeCertResponse)
@@ -1439,6 +1477,16 @@ func (c *controllerClient) AttachVolume(ctx context.Context, in *AttachVolumeReq
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(AttachVolumeResponse)
 	err := c.cc.Invoke(ctx, Controller_AttachVolume_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) AttachSharedFilesystem(ctx context.Context, in *AttachSharedFilesystemRequest, opts ...grpc.CallOption) (*AttachSharedFilesystemResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AttachSharedFilesystemResponse)
+	err := c.cc.Invoke(ctx, Controller_AttachSharedFilesystem_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -2547,6 +2595,36 @@ func (c *controllerClient) RevokeOperatorRole(ctx context.Context, in *RevokeOpe
 	return out, nil
 }
 
+func (c *controllerClient) GrantOperatorPermission(ctx context.Context, in *GrantOperatorPermissionRequest, opts ...grpc.CallOption) (*GrantOperatorPermissionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GrantOperatorPermissionResponse)
+	err := c.cc.Invoke(ctx, Controller_GrantOperatorPermission_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) RevokeOperatorPermission(ctx context.Context, in *RevokeOperatorPermissionRequest, opts ...grpc.CallOption) (*RevokeOperatorPermissionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RevokeOperatorPermissionResponse)
+	err := c.cc.Invoke(ctx, Controller_RevokeOperatorPermission_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *controllerClient) ListOperatorGrants(ctx context.Context, in *ListOperatorGrantsRequest, opts ...grpc.CallOption) (*ListOperatorGrantsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOperatorGrantsResponse)
+	err := c.cc.Invoke(ctx, Controller_ListOperatorGrants_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controllerClient) IssueOperatorCert(ctx context.Context, in *IssueOperatorCertRequest, opts ...grpc.CallOption) (*IssueOperatorCertResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(IssueOperatorCertResponse)
@@ -3033,6 +3111,9 @@ func (c *controllerClient) GetPostgresqlClusterCredentials(ctx context.Context, 
 //
 // Controller service - orchestrates VMs across nodes
 type ControllerServer interface {
+	// API compatibility identity. Exempt from the version interceptor.
+	// See docs/api-compatibility.md.
+	GetApiInfo(context.Context, *api.GetApiInfoRequest) (*api.ApiInfo, error)
 	// Node registration and heartbeat
 	RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error)
 	Heartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error)
@@ -3127,6 +3208,7 @@ type ControllerServer interface {
 	BackupCluster(context.Context, *BackupClusterRequest) (*BackupClusterResponse, error)
 	// Replace the controller database from a snapshot. `confirm` must be true.
 	RestoreCluster(context.Context, *RestoreClusterRequest) (*RestoreClusterResponse, error)
+	// Deprecated: Do not use.
 	// Certificate rotation
 	// DEPRECATED: ships a controller-generated private key over the wire. Use
 	// SignNodeCsr, which keeps the node private key on the node. Kept so older
@@ -3165,6 +3247,9 @@ type ControllerServer interface {
 	CreateVolume(context.Context, *CreateVolumeRequest) (*CreateVolumeResponse, error)
 	GetVolume(context.Context, *GetVolumeRequest) (*GetVolumeResponse, error)
 	AttachVolume(context.Context, *AttachVolumeRequest) (*AttachVolumeResponse, error)
+	// virtio-fs: share a SharedFilesystem into a stopped VM. Cold migrate only.
+	// feature: shared-filesystem since: 0.9.2
+	AttachSharedFilesystem(context.Context, *AttachSharedFilesystemRequest) (*AttachSharedFilesystemResponse, error)
 	DetachVolume(context.Context, *DetachVolumeRequest) (*DetachVolumeResponse, error)
 	DeleteVolume(context.Context, *DeleteVolumeRequest) (*DeleteVolumeResponse, error)
 	// Long-running VM operations (live migrate progress / cancel).
@@ -3229,10 +3314,15 @@ type ControllerServer interface {
 	ListNodeSpecs(context.Context, *ListNodeSpecsRequest) (*ListNodeSpecsResponse, error)
 	// Operator Nix (kind: NixConfig). Fragments land in /etc/nixos/operator.d
 	// on selected nodes. See docs/nix-config.md. ApplyNixConfig stays for VMs.
+	// feature: nix-config since: 0.9.2
 	PlanNixConfigSpec(context.Context, *PlanNixConfigSpecRequest) (*PlanNixConfigSpecResponse, error)
+	// feature: nix-config since: 0.9.2
 	ApplyNixConfigSpec(context.Context, *ApplyNixConfigSpecRequest) (*ApplyNixConfigSpecResponse, error)
+	// feature: nix-config since: 0.9.2
 	GetNixConfigSpec(context.Context, *GetNixConfigSpecRequest) (*NixConfigSpecRecord, error)
+	// feature: nix-config since: 0.9.2
 	ListNixConfigSpecs(context.Context, *ListNixConfigSpecsRequest) (*ListNixConfigSpecsResponse, error)
+	// feature: nix-config since: 0.9.2
 	DeleteNixConfigSpec(context.Context, *DeleteNixConfigSpecRequest) (*DeleteNixConfigSpecResponse, error)
 	// ClusterUpdate — flake-pinned kcore / host OS rollouts across nodes.
 	CreateClusterUpdate(context.Context, *CreateClusterUpdateRequest) (*CreateClusterUpdateResponse, error)
@@ -3302,12 +3392,18 @@ type ControllerServer interface {
 	// Node agent -> controller: batches of Coraza audit events.
 	ReportWafEvents(context.Context, *ReportWafEventsRequest) (*ReportWafEventsResponse, error)
 	// Mail server (Stalwart on a kcoreOS node). Specs travel as camelCase JSON.
+	// feature: mail since: 0.9.1
 	PlanMail(context.Context, *PlanMailRequest) (*PlanMailResponse, error)
+	// feature: mail since: 0.9.1
 	CreateMailServer(context.Context, *CreateMailServerRequest) (*CreateMailServerResponse, error)
+	// feature: mail since: 0.9.1
 	GetMailServer(context.Context, *GetMailServerRequest) (*GetMailServerResponse, error)
+	// feature: mail since: 0.9.1
 	ListMailServers(context.Context, *ListMailServersRequest) (*ListMailServersResponse, error)
+	// feature: mail since: 0.9.1
 	DeleteMailServer(context.Context, *DeleteMailServerRequest) (*DeleteMailServerResponse, error)
 	// Writes /etc/kcore/mail/admin-secret on the mail server's node.
+	// feature: mail since: 0.9.1
 	SetMailAdminSecret(context.Context, *SetMailAdminSecretRequest) (*SetMailAdminSecretResponse, error)
 	// ObjectStore (RGW) — S3-compatible object storage on Ceph.
 	CreateObjectStore(context.Context, *CreateObjectStoreRequest) (*CreateObjectStoreResponse, error)
@@ -3323,6 +3419,9 @@ type ControllerServer interface {
 	GetOperator(context.Context, *GetOperatorRequest) (*GetOperatorResponse, error)
 	GrantOperatorRole(context.Context, *GrantOperatorRoleRequest) (*GrantOperatorRoleResponse, error)
 	RevokeOperatorRole(context.Context, *RevokeOperatorRoleRequest) (*RevokeOperatorRoleResponse, error)
+	GrantOperatorPermission(context.Context, *GrantOperatorPermissionRequest) (*GrantOperatorPermissionResponse, error)
+	RevokeOperatorPermission(context.Context, *RevokeOperatorPermissionRequest) (*RevokeOperatorPermissionResponse, error)
+	ListOperatorGrants(context.Context, *ListOperatorGrantsRequest) (*ListOperatorGrantsResponse, error)
 	IssueOperatorCert(context.Context, *IssueOperatorCertRequest) (*IssueOperatorCertResponse, error)
 	// Kubernetes cluster lifecycle
 	PlanKubernetesCluster(context.Context, *PlanKubernetesClusterRequest) (*PlanKubernetesClusterResponse, error)
@@ -3391,6 +3490,9 @@ type ControllerServer interface {
 // pointer dereference when methods are called.
 type UnimplementedControllerServer struct{}
 
+func (UnimplementedControllerServer) GetApiInfo(context.Context, *api.GetApiInfoRequest) (*api.ApiInfo, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetApiInfo not implemented")
+}
 func (UnimplementedControllerServer) RegisterNode(context.Context, *RegisterNodeRequest) (*RegisterNodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RegisterNode not implemented")
 }
@@ -3633,6 +3735,9 @@ func (UnimplementedControllerServer) GetVolume(context.Context, *GetVolumeReques
 }
 func (UnimplementedControllerServer) AttachVolume(context.Context, *AttachVolumeRequest) (*AttachVolumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AttachVolume not implemented")
+}
+func (UnimplementedControllerServer) AttachSharedFilesystem(context.Context, *AttachSharedFilesystemRequest) (*AttachSharedFilesystemResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AttachSharedFilesystem not implemented")
 }
 func (UnimplementedControllerServer) DetachVolume(context.Context, *DetachVolumeRequest) (*DetachVolumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DetachVolume not implemented")
@@ -3961,6 +4066,15 @@ func (UnimplementedControllerServer) GrantOperatorRole(context.Context, *GrantOp
 func (UnimplementedControllerServer) RevokeOperatorRole(context.Context, *RevokeOperatorRoleRequest) (*RevokeOperatorRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeOperatorRole not implemented")
 }
+func (UnimplementedControllerServer) GrantOperatorPermission(context.Context, *GrantOperatorPermissionRequest) (*GrantOperatorPermissionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GrantOperatorPermission not implemented")
+}
+func (UnimplementedControllerServer) RevokeOperatorPermission(context.Context, *RevokeOperatorPermissionRequest) (*RevokeOperatorPermissionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeOperatorPermission not implemented")
+}
+func (UnimplementedControllerServer) ListOperatorGrants(context.Context, *ListOperatorGrantsRequest) (*ListOperatorGrantsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOperatorGrants not implemented")
+}
 func (UnimplementedControllerServer) IssueOperatorCert(context.Context, *IssueOperatorCertRequest) (*IssueOperatorCertResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method IssueOperatorCert not implemented")
 }
@@ -4124,6 +4238,24 @@ func RegisterControllerServer(s grpc.ServiceRegistrar, srv ControllerServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Controller_ServiceDesc, srv)
+}
+
+func _Controller_GetApiInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(api.GetApiInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).GetApiInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_GetApiInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).GetApiInfo(ctx, req.(*api.GetApiInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Controller_RegisterNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -5562,6 +5694,24 @@ func _Controller_AttachVolume_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ControllerServer).AttachVolume(ctx, req.(*AttachVolumeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_AttachSharedFilesystem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AttachSharedFilesystemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).AttachSharedFilesystem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_AttachSharedFilesystem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).AttachSharedFilesystem(ctx, req.(*AttachSharedFilesystemRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -7510,6 +7660,60 @@ func _Controller_RevokeOperatorRole_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Controller_GrantOperatorPermission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantOperatorPermissionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).GrantOperatorPermission(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_GrantOperatorPermission_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).GrantOperatorPermission(ctx, req.(*GrantOperatorPermissionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_RevokeOperatorPermission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeOperatorPermissionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).RevokeOperatorPermission(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_RevokeOperatorPermission_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).RevokeOperatorPermission(ctx, req.(*RevokeOperatorPermissionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Controller_ListOperatorGrants_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOperatorGrantsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).ListOperatorGrants(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_ListOperatorGrants_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).ListOperatorGrants(ctx, req.(*ListOperatorGrantsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Controller_IssueOperatorCert_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(IssueOperatorCertRequest)
 	if err := dec(in); err != nil {
@@ -8382,6 +8586,10 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ControllerServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "GetApiInfo",
+			Handler:    _Controller_GetApiInfo_Handler,
+		},
+		{
 			MethodName: "RegisterNode",
 			Handler:    _Controller_RegisterNode_Handler,
 		},
@@ -8696,6 +8904,10 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AttachVolume",
 			Handler:    _Controller_AttachVolume_Handler,
+		},
+		{
+			MethodName: "AttachSharedFilesystem",
+			Handler:    _Controller_AttachSharedFilesystem_Handler,
 		},
 		{
 			MethodName: "DetachVolume",
@@ -9124,6 +9336,18 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeOperatorRole",
 			Handler:    _Controller_RevokeOperatorRole_Handler,
+		},
+		{
+			MethodName: "GrantOperatorPermission",
+			Handler:    _Controller_GrantOperatorPermission_Handler,
+		},
+		{
+			MethodName: "RevokeOperatorPermission",
+			Handler:    _Controller_RevokeOperatorPermission_Handler,
+		},
+		{
+			MethodName: "ListOperatorGrants",
+			Handler:    _Controller_ListOperatorGrants_Handler,
 		},
 		{
 			MethodName: "IssueOperatorCert",

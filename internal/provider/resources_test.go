@@ -42,6 +42,7 @@ func TestResourcesCoverKctlCreateSurface(t *testing.T) {
 		"kcore_ingress_gateway",
 		"kcore_ingress_route",
 		"kcore_mail_server",
+		"kcore_nix_config",
 		"kcore_postgresql",
 	}
 	for _, name := range []string{"kcore_gpus", "kcore_slurm_cluster", "kcore_postgresql", "kcore_volumes", "kcore_operators"} {

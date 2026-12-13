@@ -122,12 +122,27 @@ func resourceSecurityGroup() *schema.Resource {
 				Type:     schema.TypeList,
 				Optional: true,
 				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
-					"protocol":    {Type: schema.TypeString, Required: true, ValidateFunc: validation.StringInSlice([]string{"tcp", "udp"}, false)},
-					"host_port":   {Type: schema.TypeInt, Required: true},
-					"target_port": {Type: schema.TypeInt, Optional: true},
-					"source_cidr": {Type: schema.TypeString, Optional: true},
-					"target_vm":   {Type: schema.TypeString, Optional: true},
-					"enable_dnat": {Type: schema.TypeBool, Optional: true},
+					"protocol":      {Type: schema.TypeString, Required: true, ValidateFunc: validation.StringInSlice([]string{"tcp", "udp", "icmp", "all"}, false)},
+					"host_port":     {Type: schema.TypeInt, Optional: true},
+					"target_port":   {Type: schema.TypeInt, Optional: true},
+					"source_cidr":   {Type: schema.TypeString, Optional: true},
+					"target_vm":     {Type: schema.TypeString, Optional: true},
+					"enable_dnat":   {Type: schema.TypeBool, Optional: true},
+					"chain":         {Type: schema.TypeString, Optional: true},
+					"action":        {Type: schema.TypeString, Optional: true},
+					"jump":          {Type: schema.TypeString, Optional: true},
+					"iif":           {Type: schema.TypeString, Optional: true},
+					"host_port_end": {Type: schema.TypeInt, Optional: true},
+				}},
+			},
+			"chain": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+					"name":     {Type: schema.TypeString, Required: true},
+					"hook":     {Type: schema.TypeString, Optional: true},
+					"policy":   {Type: schema.TypeString, Optional: true},
+					"priority": {Type: schema.TypeInt, Optional: true},
 				}},
 			},
 		},
@@ -136,20 +151,34 @@ func resourceSecurityGroup() *schema.Resource {
 
 func securityGroupFromState(d *schema.ResourceData) *pb.SecurityGroup {
 	sg := &pb.SecurityGroup{Name: s(d, "name"), Description: s(d, "description")}
-	raw, ok := d.GetOk("rule")
-	if !ok {
-		return sg
+	if raw, ok := d.GetOk("rule"); ok {
+		for _, item := range raw.([]interface{}) {
+			m := item.(map[string]interface{})
+			sg.Rules = append(sg.Rules, &pb.SecurityGroupRule{
+				Protocol:    m["protocol"].(string),
+				HostPort:    toInt32(m["host_port"].(int)),
+				TargetPort:  toInt32(m["target_port"].(int)),
+				SourceCidr:  m["source_cidr"].(string),
+				TargetVm:    m["target_vm"].(string),
+				EnableDnat:  m["enable_dnat"].(bool),
+				Chain:       m["chain"].(string),
+				Action:      m["action"].(string),
+				Jump:        m["jump"].(string),
+				Iif:         m["iif"].(string),
+				HostPortEnd: toInt32(m["host_port_end"].(int)),
+			})
+		}
 	}
-	for _, item := range raw.([]interface{}) {
-		m := item.(map[string]interface{})
-		sg.Rules = append(sg.Rules, &pb.SecurityGroupRule{
-			Protocol:   m["protocol"].(string),
-			HostPort:   toInt32(m["host_port"].(int)),
-			TargetPort: toInt32(m["target_port"].(int)),
-			SourceCidr: m["source_cidr"].(string),
-			TargetVm:   m["target_vm"].(string),
-			EnableDnat: m["enable_dnat"].(bool),
-		})
+	if raw, ok := d.GetOk("chain"); ok {
+		for _, item := range raw.([]interface{}) {
+			m := item.(map[string]interface{})
+			sg.Chains = append(sg.Chains, &pb.SecurityGroupChain{
+				Name:     m["name"].(string),
+				Hook:     m["hook"].(string),
+				Policy:   m["policy"].(string),
+				Priority: toInt32(m["priority"].(int)),
+			})
+		}
 	}
 	return sg
 }
@@ -180,15 +209,30 @@ func resourceSecurityGroupRead(ctx context.Context, d *schema.ResourceData, meta
 	rules := make([]map[string]interface{}, 0, len(sg.Rules))
 	for _, r := range sg.Rules {
 		rules = append(rules, map[string]interface{}{
-			"protocol":    r.Protocol,
-			"host_port":   r.HostPort,
-			"target_port": r.TargetPort,
-			"source_cidr": r.SourceCidr,
-			"target_vm":   r.TargetVm,
-			"enable_dnat": r.EnableDnat,
+			"protocol":      r.Protocol,
+			"host_port":     r.HostPort,
+			"target_port":   r.TargetPort,
+			"source_cidr":   r.SourceCidr,
+			"target_vm":     r.TargetVm,
+			"enable_dnat":   r.EnableDnat,
+			"chain":         r.Chain,
+			"action":        r.Action,
+			"jump":          r.Jump,
+			"iif":           r.Iif,
+			"host_port_end": r.HostPortEnd,
 		})
 	}
 	d.Set("rule", rules)
+	chains := make([]map[string]interface{}, 0, len(sg.Chains))
+	for _, c := range sg.Chains {
+		chains = append(chains, map[string]interface{}{
+			"name":     c.Name,
+			"hook":     c.Hook,
+			"policy":   c.Policy,
+			"priority": c.Priority,
+		})
+	}
+	d.Set("chain", chains)
 	return nil
 }
 
@@ -206,24 +250,30 @@ func resourceSecurityGroupDelete(ctx context.Context, d *schema.ResourceData, me
 
 func resourceSecurityGroupAttachment() *schema.Resource {
 	return &schema.Resource{
-		Description:   "Attach a security group to a VM or a network.",
+		Description:   "Attach a security group to a VM, network, or node.",
 		CreateContext: resourceSGAttachCreate,
 		ReadContext:   resourceSGAttachRead,
 		DeleteContext: resourceSGAttachDelete,
 		Schema: map[string]*schema.Schema{
 			"security_group": {Type: schema.TypeString, Required: true, ForceNew: true},
-			"target_kind":    {Type: schema.TypeString, Required: true, ForceNew: true, ValidateFunc: validation.StringInSlice([]string{"vm", "network"}, false)},
+			"target_kind":    {Type: schema.TypeString, Required: true, ForceNew: true, ValidateFunc: validation.StringInSlice([]string{"vm", "network", "node"}, false)},
 			"target_id":      {Type: schema.TypeString, Required: true, ForceNew: true},
 			"target_node":    {Type: schema.TypeString, Optional: true, ForceNew: true},
+			"interface":      {Type: schema.TypeString, Optional: true, ForceNew: true},
+			"allow_lockout":  {Type: schema.TypeBool, Optional: true, ForceNew: true},
 		},
 	}
 }
 
 func sgKind(s string) pb.SecurityGroupTargetKind {
-	if s == "network" {
+	switch s {
+	case "network":
 		return pb.SecurityGroupTargetKind_SECURITY_GROUP_TARGET_KIND_NETWORK
+	case "node":
+		return pb.SecurityGroupTargetKind_SECURITY_GROUP_TARGET_KIND_NODE
+	default:
+		return pb.SecurityGroupTargetKind_SECURITY_GROUP_TARGET_KIND_VM
 	}
-	return pb.SecurityGroupTargetKind_SECURITY_GROUP_TARGET_KIND_VM
 }
 
 func resourceSGAttachCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
@@ -232,6 +282,8 @@ func resourceSGAttachCreate(ctx context.Context, d *schema.ResourceData, meta in
 		TargetKind:    sgKind(s(d, "target_kind")),
 		TargetId:      s(d, "target_id"),
 		TargetNode:    s(d, "target_node"),
+		Interface:     s(d, "interface"),
+		AllowLockout:  d.Get("allow_lockout").(bool),
 	})
 	if err != nil {
 		return diag.FromErr(err)
