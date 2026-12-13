@@ -92,6 +92,7 @@ func New() *schema.Provider {
 			"kcore_ingress_route":             resourceIngressRoute(),
 			"kcore_waf_policy":                resourceWafPolicy(),
 			"kcore_mail_server":               resourceMailServer(),
+			"kcore_nix_config":                resourceNixConfig(),
 			"kcore_postgresql":                resourcePostgresql(),
 		},
 		DataSourcesMap: map[string]*schema.Resource{

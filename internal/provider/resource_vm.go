@@ -50,8 +50,8 @@ func resourceVM() *schema.Resource {
 			"storage_backend": {
 				Type:         schema.TypeString,
 				Required:     true,
-				Description:  "VM storage backend for compatibility checks (filesystem, lvm, zfs)",
-				ValidateFunc: validation.StringInSlice([]string{"filesystem", "file", "lvm", "zfs"}, false),
+				Description:  "VM storage backend (filesystem, lvm, zfs, ceph). Ceph enables live migrate via target_node changes.",
+				ValidateFunc: validation.StringInSlice([]string{"filesystem", "file", "lvm", "zfs", "ceph"}, false),
 			},
 			"storage_size_bytes": {
 				Type:         schema.TypeInt,
@@ -62,8 +62,13 @@ func resourceVM() *schema.Resource {
 			"target_node": {
 				Type:        schema.TypeString,
 				Optional:    true,
-				ForceNew:    true,
-				Description: "Target node to create the VM on (optional, controller will schedule if not specified)",
+				Description: "Node that should run the VM. Changing this migrates (live on Ceph; cold when allow_cold_fallback is true).",
+			},
+			"allow_cold_fallback": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Default:     false,
+				Description: "When target_node changes, fall back to cold reassignment if live migrate fails.",
 			},
 			"target_dc": {
 				Type:        schema.TypeString,
@@ -436,6 +441,24 @@ func resourceVMUpdate(ctx context.Context, d *schema.ResourceData, meta interfac
 	if d.HasChange("desired_state") && desired == "stopped" {
 		if diags := setVMDesired(ctx, client, d, desired); diags.HasError() {
 			return diags
+		}
+	}
+
+	if d.HasChange("target_node") {
+		tn, _ := d.Get("target_node").(string)
+		tn = strings.TrimSpace(tn)
+		if tn == "" {
+			return diag.FromErr(fmt.Errorf("target_node cannot be cleared; set the destination node to migrate"))
+		}
+		req := &pb.MigrateVmRequest{
+			VmId:              d.Id(),
+			TargetNode:        tn,
+			AllowColdFallback: d.Get("allow_cold_fallback").(bool),
+			Gpus:              schemaStringList(d, "gpus"),
+			Vgpus:             schemaStringList(d, "vgpus"),
+		}
+		if _, err := client.controller.MigrateVm(ctx, req); err != nil {
+			return diag.FromErr(fmt.Errorf("failed to migrate VM to %s: %w", tn, err))
 		}
 	}
 

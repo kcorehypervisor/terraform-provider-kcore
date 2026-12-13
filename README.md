@@ -2,7 +2,7 @@
 
 Manage a kcore cluster through the same create path as `kctl`: cluster TLS, node install and approval, VMs, networks, security groups, volumes, Ceph, object storage, operators, SSH keys, host updates, and container workloads.
 
-The controller API matches kcore **0.9.1**. Provider **0.9.1** publishes the resources below. [`kcore_cluster`](docs/resources/cluster.md) writes CA, sub-CA, controller, and kctl certificates on the machine running Terraform. Apply it before any node is installed.
+The controller API matches kcore **1.0.0**. Provider **1.0.0** publishes the resources below. [`kcore_cluster`](docs/resources/cluster.md) writes CA, sub-CA, controller, and kctl certificates on the machine running Terraform. Apply it before any node is installed.
 
 Registry: [`registry.terraform.io/kcorehypervisor/kcore`](https://registry.terraform.io/providers/kcorehypervisor/kcore/latest).
 
@@ -16,7 +16,9 @@ Registry: [`registry.terraform.io/kcorehypervisor/kcore`](https://registry.terra
 | `kcore_workload` | `kctl create container` |
 | `kcore_network` | `kctl create network` |
 | `kcore_security_group` | `kctl security-group` |
-| `kcore_security_group_attachment` | attach a group to a VM or network |
+| `kcore_security_group_attachment` | attach a group to a VM, a network, or a node (`inet kcore-host`) |
+| `kcore_mail_server` | `kind: MailServer` |
+| `kcore_nix_config` | `kind: NixConfig` |
 | `kcore_volume` | `kctl create volume` |
 | `kcore_volume_snapshot` | `kctl create volume-snapshot` |
 | `kcore_snapshot_policy` | `kctl create snapshot-policy` |
@@ -53,7 +55,7 @@ terraform {
   required_providers {
     kcore = {
       source  = "kcorehypervisor/kcore"
-      version = "0.9.1"
+      version = "1.0.0"
     }
   }
 }

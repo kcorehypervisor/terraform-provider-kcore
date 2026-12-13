@@ -28,18 +28,38 @@ func resourceVolume() *schema.Resource {
 				ValidateFunc: validation.StringInSlice([]string{"filesystem", "lvm", "zfs", "ceph"}, false),
 				Description:  "Storage class: filesystem, lvm, zfs, or ceph. CreateVolume accepts ceph. filesystem, lvm, and zfs are node storage backends.",
 			},
-			"vm":             {Type: schema.TypeString, Optional: true, Description: "VM to attach. The VM must be stopped."},
-			"from_snapshot":  {Type: schema.TypeString, Optional: true, ForceNew: true},
-			"encrypt":        {Type: schema.TypeBool, Optional: true, ForceNew: true},
-			"id_internal":    {Type: schema.TypeString, Computed: true},
-			"backend_handle": {Type: schema.TypeString, Computed: true},
-			"attach_state":   {Type: schema.TypeString, Computed: true},
-			"pool":           {Type: schema.TypeString, Computed: true},
+			"vm":                {Type: schema.TypeString, Optional: true, Description: "VM to attach. The VM must be stopped."},
+			"shared_filesystem": {Type: schema.TypeString, Optional: true, ForceNew: true, Description: "SharedFilesystem to share into the VM as virtio-fs. The VM must be stopped. size_bytes is ignored."},
+			"tag":               {Type: schema.TypeString, Optional: true, ForceNew: true, Description: "virtio-fs mount tag. Empty uses the filesystem name."},
+			"source_path":       {Type: schema.TypeString, Optional: true, ForceNew: true, Description: "Host directory virtiofsd shares. Empty uses /var/lib/kcore/virtiofs/<vm>/<tag>."},
+			"from_snapshot":     {Type: schema.TypeString, Optional: true, ForceNew: true},
+			"encrypt":           {Type: schema.TypeBool, Optional: true, ForceNew: true},
+			"id_internal":       {Type: schema.TypeString, Computed: true},
+			"backend_handle":    {Type: schema.TypeString, Computed: true},
+			"attach_state":      {Type: schema.TypeString, Computed: true},
+			"pool":              {Type: schema.TypeString, Computed: true},
 		},
 	}
 }
 
 func resourceVolumeCreate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
+	if fs := s(d, "shared_filesystem"); fs != "" {
+		resp, err := api(meta).controller.AttachSharedFilesystem(ctx, &pb.AttachSharedFilesystemRequest{
+			Name:       s(d, "name"),
+			Vm:         s(d, "vm"),
+			Filesystem: fs,
+			Tag:        s(d, "tag"),
+			SourcePath: s(d, "source_path"),
+		})
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if err := fail(resp.Success, resp.Message); err != nil {
+			return diag.FromErr(err)
+		}
+		d.SetId(s(d, "name"))
+		return resourceVolumeRead(ctx, d, meta)
+	}
 	resp, err := api(meta).controller.CreateVolume(ctx, &pb.CreateVolumeRequest{
 		Name:         s(d, "name"),
 		SizeBytes:    i64(d, "size_bytes"),
