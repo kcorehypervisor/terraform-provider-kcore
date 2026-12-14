@@ -16,15 +16,15 @@ resource "kcore_ceph_cluster" "archive" {
   }
 
   pool {
-    name                     = "archive"
-    application              = "rgw"
-    pool_type                = "erasure"
-    erasure_profile          = "archive"
-    allow_ec_optimizations   = true
-    allow_ec_overwrites      = false
-    bulk                     = true
-    pg_autoscale_mode        = "on"
-    target_size_ratio_bp     = 4000
+    name                   = "archive"
+    application            = "rgw"
+    pool_type              = "erasure"
+    erasure_profile        = "archive"
+    allow_ec_optimizations = true
+    allow_ec_overwrites    = false
+    bulk                   = true
+    pg_autoscale_mode      = "on"
+    target_size_ratio_bp   = 4000
   }
 
   node {
