@@ -3408,7 +3408,39 @@ message CephPoolSpec {
   // replicated (default) or erasure.
   string pool_type = 9;
   // Erasure profile name when pool_type is erasure.
+  // A matching erasure_profiles entry is created first; any other name must
+  // already exist in Ceph.
   string erasure_profile = 10;
+  // Erasure pools only. Unset leaves the create-time default.
+  optional bool allow_ec_optimizations = 11;
+  // Erasure pools only. Required before RBD or CephFS can overwrite objects.
+  optional bool allow_ec_overwrites = 12;
+  // Autoscaler hint: this is a data pool and should start with more PGs.
+  optional bool bulk = 13;
+  // on, warn, or off. Empty leaves the cluster default.
+  string pg_autoscale_mode = 14;
+  // snappy, zlib, zstd, or lz4. Empty leaves Ceph's default.
+  string compression_algorithm = 15;
+  // 0 leaves unset. Hint to the autoscaler, in bytes.
+  int64 target_size_bytes = 16;
+  // 0 leaves unset. 4000 means 0.40 of cluster capacity.
+  int32 target_size_ratio_bp = 17;
+}
+
+// An erasure-code profile kcore creates before pools that name it.
+// k, m, plugin, and stripe_unit are fixed once Ceph has the profile.
+message CephErasureProfileSpec {
+  string name = 1;
+  // jerasure (default), isa, or clay.
+  string plugin = 2;
+  int32 k = 3;
+  int32 m = 4;
+  // Bytes. 0 leaves Ceph's 4096. A set value must be a multiple of 4096.
+  // 16384 is the Tentacle FastEC recommendation.
+  int32 stripe_unit = 5;
+  string crush_failure_domain = 6;
+  string crush_device_class = 7;
+  string technique = 8;
 }
 
 message CephRecoverySpec {
@@ -3476,6 +3508,11 @@ message CephClusterSpec {
   // When true with failure_domain=room, enable stretch mode (tiebreaker mon).
   bool stretch = 17;
   CephMirroringSpec mirroring = 18;
+  // Created before pools. Immutable in Ceph after the first successful set.
+  repeated CephErasureProfileSpec erasure_profiles = 19;
+  // When set, osd_pool_default_flag_ec_optimizations so new erasure pools
+  // inherit allow_ec_optimizations. A pool's own flag still wins.
+  optional bool ec_optimizations_default = 20;
 }
 
 message CephPgStateCount {

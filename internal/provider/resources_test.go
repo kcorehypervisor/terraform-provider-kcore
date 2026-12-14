@@ -8,6 +8,52 @@ import (
 	pb "github.com/kcorehypervisor/terraform-provider-kcore/api/controller"
 )
 
+func TestCephStripeUnitMustBeAMultipleOf4k(t *testing.T) {
+	err := cephValidate(&pb.CephClusterSpec{
+		Nodes: []*pb.CephClusterNodeSpec{{NodeId: "n1", OsdDevice: "/dev/nvme0n1"}},
+		ErasureProfiles: []*pb.CephErasureProfileSpec{{
+			Name: "archive", K: 4, M: 2, StripeUnit: 1000,
+		}},
+	})
+	if err == nil {
+		t.Fatal("stripe_unit 1000 must be rejected")
+	}
+	ok := cephValidate(&pb.CephClusterSpec{
+		Nodes: []*pb.CephClusterNodeSpec{{NodeId: "n1", OsdDevice: "/dev/nvme0n1"}},
+		ErasureProfiles: []*pb.CephErasureProfileSpec{{
+			Name: "archive", Plugin: "isa", K: 4, M: 2, StripeUnit: 16384,
+		}},
+		EcOptimizationsDefault: protoBool(true),
+		Pools: []*pb.CephPoolSpec{{
+			Name: "archive", PoolType: "erasure", ErasureProfile: "archive",
+			AllowEcOptimizations: protoBool(true),
+			AllowEcOverwrites:    protoBool(false),
+		}},
+	})
+	if ok != nil {
+		t.Fatal(ok)
+	}
+}
+
+func protoBool(v bool) *bool { return &v }
+
+func TestCephSchemaExposesStripeUnit(t *testing.T) {
+	s := resourceCephCluster().Schema
+	for _, key := range []string{"erasure_profile", "pool", "ec_optimizations_default"} {
+		if _, ok := s[key]; !ok {
+			t.Fatalf("missing %s", key)
+		}
+	}
+	profile := s["erasure_profile"].Elem.(*schema.Resource).Schema
+	if _, ok := profile["stripe_unit"]; !ok {
+		t.Fatal("missing stripe_unit")
+	}
+	pool := s["pool"].Elem.(*schema.Resource).Schema
+	if _, ok := pool["allow_ec_optimizations"]; !ok {
+		t.Fatal("missing allow_ec_optimizations")
+	}
+}
+
 func TestResourcesCoverKctlCreateSurface(t *testing.T) {
 	p := New()
 	want := []string{
