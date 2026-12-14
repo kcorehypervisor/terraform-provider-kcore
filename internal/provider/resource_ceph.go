@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -26,6 +27,50 @@ func resourceCephCluster() *schema.Resource {
 			"min_size":        {Type: schema.TypeInt, Optional: true, Default: 2},
 			"force_wipe":      {Type: schema.TypeBool, Optional: true},
 			"encrypt_osds":    {Type: schema.TypeBool, Optional: true},
+			"ec_optimizations_default": {
+				Type:        schema.TypeBool,
+				Optional:    true,
+				Description: "When set, osd_pool_default_flag_ec_optimizations. Omitted leaves Ceph's value. A pool's allow_ec_optimizations still wins.",
+			},
+			"erasure_profile": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "Erasure-code profile created before pools that name it. k, m, plugin, and stripe_unit cannot change after Ceph accepts the profile.",
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+					"name":                 {Type: schema.TypeString, Required: true},
+					"plugin":               {Type: schema.TypeString, Optional: true, Description: "jerasure, isa, or clay."},
+					"k":                    {Type: schema.TypeInt, Required: true},
+					"m":                    {Type: schema.TypeInt, Required: true},
+					"stripe_unit":          {Type: schema.TypeInt, Optional: true, Description: "Bytes. 0 leaves 4096. 16384 is the Tentacle value. A set value is a multiple of 4096, up to 16777216."},
+					"crush_failure_domain": {Type: schema.TypeString, Optional: true},
+					"crush_device_class":   {Type: schema.TypeString, Optional: true},
+					"technique":            {Type: schema.TypeString, Optional: true},
+				}},
+			},
+			"pool": {
+				Type:        schema.TypeList,
+				Optional:    true,
+				Description: "Extra pools. kcore-vms is always ensured. allow_ec_optimizations and allow_ec_overwrites are erasure pools only; omitted leaves Ceph's value.",
+				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+					"name":                   {Type: schema.TypeString, Required: true},
+					"application":            {Type: schema.TypeString, Optional: true, Description: "rbd, cephfs, or rgw."},
+					"size":                   {Type: schema.TypeInt, Optional: true},
+					"min_size":               {Type: schema.TypeInt, Optional: true},
+					"pg_num":                 {Type: schema.TypeInt, Optional: true, Description: "0 leaves the autoscaler."},
+					"crush_rule":             {Type: schema.TypeString, Optional: true},
+					"compression_mode":       {Type: schema.TypeString, Optional: true, Description: "none, passive, aggressive, or force."},
+					"quota_bytes":            {Type: schema.TypeInt, Optional: true},
+					"pool_type":              {Type: schema.TypeString, Optional: true, Description: "replicated or erasure."},
+					"erasure_profile":        {Type: schema.TypeString, Optional: true},
+					"allow_ec_optimizations": {Type: schema.TypeBool, Optional: true},
+					"allow_ec_overwrites":    {Type: schema.TypeBool, Optional: true, Description: "Required before RBD or CephFS can overwrite objects in an erasure pool."},
+					"bulk":                   {Type: schema.TypeBool, Optional: true},
+					"pg_autoscale_mode":      {Type: schema.TypeString, Optional: true, Description: "on, warn, or off."},
+					"compression_algorithm":  {Type: schema.TypeString, Optional: true, Description: "snappy, zlib, zstd, or lz4."},
+					"target_size_bytes":      {Type: schema.TypeInt, Optional: true},
+					"target_size_ratio_bp":   {Type: schema.TypeInt, Optional: true, Description: "4000 is 40% of capacity."},
+				}},
+			},
 			"node": {
 				Type:        schema.TypeList,
 				Optional:    true,
@@ -127,7 +172,94 @@ func cephFromState(d *schema.ResourceData) *pb.CephCluster {
 		}
 		spec.External = extSpec
 	}
+	spec.EcOptimizationsDefault = rawBool(d.GetRawConfig().GetAttr("ec_optimizations_default"))
+	spec.ErasureProfiles = erasureProfilesFromConfig(d.GetRawConfig().GetAttr("erasure_profile"))
+	spec.Pools = poolsFromConfig(d.GetRawConfig().GetAttr("pool"))
 	return &pb.CephCluster{Name: s(d, "name"), Spec: spec}
+}
+
+func rawBool(v cty.Value) *bool {
+	if v.IsNull() || !v.IsKnown() {
+		return nil
+	}
+	b := v.True()
+	return &b
+}
+
+func rawString(v cty.Value) string {
+	if v.IsNull() || !v.IsKnown() {
+		return ""
+	}
+	return v.AsString()
+}
+
+func rawInt32(v cty.Value) int32 {
+	if v.IsNull() || !v.IsKnown() {
+		return 0
+	}
+	n, _ := v.AsBigFloat().Int64()
+	return int32(n)
+}
+
+func rawInt64(v cty.Value) int64 {
+	if v.IsNull() || !v.IsKnown() {
+		return 0
+	}
+	n, _ := v.AsBigFloat().Int64()
+	return n
+}
+
+func erasureProfilesFromConfig(v cty.Value) []*pb.CephErasureProfileSpec {
+	if v.IsNull() || !v.IsKnown() || v.LengthInt() == 0 {
+		return nil
+	}
+	out := make([]*pb.CephErasureProfileSpec, 0, v.LengthInt())
+	it := v.ElementIterator()
+	for it.Next() {
+		_, el := it.Element()
+		out = append(out, &pb.CephErasureProfileSpec{
+			Name:               rawString(el.GetAttr("name")),
+			Plugin:             rawString(el.GetAttr("plugin")),
+			K:                  rawInt32(el.GetAttr("k")),
+			M:                  rawInt32(el.GetAttr("m")),
+			StripeUnit:         rawInt32(el.GetAttr("stripe_unit")),
+			CrushFailureDomain: rawString(el.GetAttr("crush_failure_domain")),
+			CrushDeviceClass:   rawString(el.GetAttr("crush_device_class")),
+			Technique:          rawString(el.GetAttr("technique")),
+		})
+	}
+	return out
+}
+
+func poolsFromConfig(v cty.Value) []*pb.CephPoolSpec {
+	if v.IsNull() || !v.IsKnown() || v.LengthInt() == 0 {
+		return nil
+	}
+	out := make([]*pb.CephPoolSpec, 0, v.LengthInt())
+	it := v.ElementIterator()
+	for it.Next() {
+		_, el := it.Element()
+		out = append(out, &pb.CephPoolSpec{
+			Name:                 rawString(el.GetAttr("name")),
+			Application:          rawString(el.GetAttr("application")),
+			Size:                 rawInt32(el.GetAttr("size")),
+			MinSize:              rawInt32(el.GetAttr("min_size")),
+			PgNum:                rawInt32(el.GetAttr("pg_num")),
+			CrushRule:            rawString(el.GetAttr("crush_rule")),
+			CompressionMode:      rawString(el.GetAttr("compression_mode")),
+			QuotaBytes:           rawInt64(el.GetAttr("quota_bytes")),
+			PoolType:             rawString(el.GetAttr("pool_type")),
+			ErasureProfile:       rawString(el.GetAttr("erasure_profile")),
+			AllowEcOptimizations: rawBool(el.GetAttr("allow_ec_optimizations")),
+			AllowEcOverwrites:    rawBool(el.GetAttr("allow_ec_overwrites")),
+			Bulk:                 rawBool(el.GetAttr("bulk")),
+			PgAutoscaleMode:      rawString(el.GetAttr("pg_autoscale_mode")),
+			CompressionAlgorithm: rawString(el.GetAttr("compression_algorithm")),
+			TargetSizeBytes:      rawInt64(el.GetAttr("target_size_bytes")),
+			TargetSizeRatioBp:    rawInt32(el.GetAttr("target_size_ratio_bp")),
+		})
+	}
+	return out
 }
 
 func cephValidate(spec *pb.CephClusterSpec) error {
@@ -136,6 +268,11 @@ func cephValidate(spec *pb.CephClusterSpec) error {
 	}
 	if spec.GetExternal() == nil && len(spec.Nodes) == 0 {
 		return fmt.Errorf("at least one node is required unless external is set")
+	}
+	for _, profile := range spec.ErasureProfiles {
+		if profile.StripeUnit != 0 && (profile.StripeUnit < 4096 || profile.StripeUnit%4096 != 0 || profile.StripeUnit > 16777216) {
+			return fmt.Errorf("erasure profile %s stripe_unit must be 0 or a multiple of 4096 up to 16777216", profile.Name)
+		}
 	}
 	return nil
 }
@@ -170,12 +307,67 @@ func resourceCephRead(ctx context.Context, d *schema.ResourceData, meta interfac
 		d.Set("size", c.Spec.Size)
 		d.Set("min_size", c.Spec.MinSize)
 		d.Set("encrypt_osds", c.Spec.EncryptOsds)
+		if c.Spec.EcOptimizationsDefault != nil {
+			d.Set("ec_optimizations_default", c.Spec.GetEcOptimizationsDefault())
+		}
+		d.Set("erasure_profile", erasureProfilesToState(c.Spec.ErasureProfiles))
+		d.Set("pool", poolsToState(c.Spec.Pools))
 	}
 	if c.Status != nil {
 		d.Set("phase", c.Status.Phase.String())
 		d.Set("health_message", c.Status.HealthMessage)
 	}
 	return nil
+}
+
+func putBool(m map[string]interface{}, key string, v *bool) {
+	if v != nil {
+		m[key] = *v
+	}
+}
+
+func erasureProfilesToState(profiles []*pb.CephErasureProfileSpec) []map[string]interface{} {
+	out := make([]map[string]interface{}, 0, len(profiles))
+	for _, p := range profiles {
+		out = append(out, map[string]interface{}{
+			"name":                 p.Name,
+			"plugin":               p.Plugin,
+			"k":                    p.K,
+			"m":                    p.M,
+			"stripe_unit":          p.StripeUnit,
+			"crush_failure_domain": p.CrushFailureDomain,
+			"crush_device_class":   p.CrushDeviceClass,
+			"technique":            p.Technique,
+		})
+	}
+	return out
+}
+
+func poolsToState(pools []*pb.CephPoolSpec) []map[string]interface{} {
+	out := make([]map[string]interface{}, 0, len(pools))
+	for _, p := range pools {
+		row := map[string]interface{}{
+			"name":                  p.Name,
+			"application":           p.Application,
+			"size":                  p.Size,
+			"min_size":              p.MinSize,
+			"pg_num":                p.PgNum,
+			"crush_rule":            p.CrushRule,
+			"compression_mode":      p.CompressionMode,
+			"quota_bytes":           p.QuotaBytes,
+			"pool_type":             p.PoolType,
+			"erasure_profile":       p.ErasureProfile,
+			"pg_autoscale_mode":     p.PgAutoscaleMode,
+			"compression_algorithm": p.CompressionAlgorithm,
+			"target_size_bytes":     p.TargetSizeBytes,
+			"target_size_ratio_bp":  p.TargetSizeRatioBp,
+		}
+		putBool(row, "allow_ec_optimizations", p.AllowEcOptimizations)
+		putBool(row, "allow_ec_overwrites", p.AllowEcOverwrites)
+		putBool(row, "bulk", p.Bulk)
+		out = append(out, row)
+	}
+	return out
 }
 
 func resourceCephDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {

@@ -26145,9 +26145,25 @@ type CephPoolSpec struct {
 	// replicated (default) or erasure.
 	PoolType string `protobuf:"bytes,9,opt,name=pool_type,json=poolType,proto3" json:"pool_type,omitempty"`
 	// Erasure profile name when pool_type is erasure.
+	// A matching erasure_profiles entry is created first; any other name must
+	// already exist in Ceph.
 	ErasureProfile string `protobuf:"bytes,10,opt,name=erasure_profile,json=erasureProfile,proto3" json:"erasure_profile,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Erasure pools only. Unset leaves the create-time default.
+	AllowEcOptimizations *bool `protobuf:"varint,11,opt,name=allow_ec_optimizations,json=allowEcOptimizations,proto3,oneof" json:"allow_ec_optimizations,omitempty"`
+	// Erasure pools only. Required before RBD or CephFS can overwrite objects.
+	AllowEcOverwrites *bool `protobuf:"varint,12,opt,name=allow_ec_overwrites,json=allowEcOverwrites,proto3,oneof" json:"allow_ec_overwrites,omitempty"`
+	// Autoscaler hint: this is a data pool and should start with more PGs.
+	Bulk *bool `protobuf:"varint,13,opt,name=bulk,proto3,oneof" json:"bulk,omitempty"`
+	// on, warn, or off. Empty leaves the cluster default.
+	PgAutoscaleMode string `protobuf:"bytes,14,opt,name=pg_autoscale_mode,json=pgAutoscaleMode,proto3" json:"pg_autoscale_mode,omitempty"`
+	// snappy, zlib, zstd, or lz4. Empty leaves Ceph's default.
+	CompressionAlgorithm string `protobuf:"bytes,15,opt,name=compression_algorithm,json=compressionAlgorithm,proto3" json:"compression_algorithm,omitempty"`
+	// 0 leaves unset. Hint to the autoscaler, in bytes.
+	TargetSizeBytes int64 `protobuf:"varint,16,opt,name=target_size_bytes,json=targetSizeBytes,proto3" json:"target_size_bytes,omitempty"`
+	// 0 leaves unset. 4000 means 0.40 of cluster capacity.
+	TargetSizeRatioBp int32 `protobuf:"varint,17,opt,name=target_size_ratio_bp,json=targetSizeRatioBp,proto3" json:"target_size_ratio_bp,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CephPoolSpec) Reset() {
@@ -26250,6 +26266,160 @@ func (x *CephPoolSpec) GetErasureProfile() string {
 	return ""
 }
 
+func (x *CephPoolSpec) GetAllowEcOptimizations() bool {
+	if x != nil && x.AllowEcOptimizations != nil {
+		return *x.AllowEcOptimizations
+	}
+	return false
+}
+
+func (x *CephPoolSpec) GetAllowEcOverwrites() bool {
+	if x != nil && x.AllowEcOverwrites != nil {
+		return *x.AllowEcOverwrites
+	}
+	return false
+}
+
+func (x *CephPoolSpec) GetBulk() bool {
+	if x != nil && x.Bulk != nil {
+		return *x.Bulk
+	}
+	return false
+}
+
+func (x *CephPoolSpec) GetPgAutoscaleMode() string {
+	if x != nil {
+		return x.PgAutoscaleMode
+	}
+	return ""
+}
+
+func (x *CephPoolSpec) GetCompressionAlgorithm() string {
+	if x != nil {
+		return x.CompressionAlgorithm
+	}
+	return ""
+}
+
+func (x *CephPoolSpec) GetTargetSizeBytes() int64 {
+	if x != nil {
+		return x.TargetSizeBytes
+	}
+	return 0
+}
+
+func (x *CephPoolSpec) GetTargetSizeRatioBp() int32 {
+	if x != nil {
+		return x.TargetSizeRatioBp
+	}
+	return 0
+}
+
+// An erasure-code profile kcore creates before pools that name it.
+// k, m, plugin, and stripe_unit are fixed once Ceph has the profile.
+type CephErasureProfileSpec struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// jerasure (default), isa, or clay.
+	Plugin string `protobuf:"bytes,2,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	K      int32  `protobuf:"varint,3,opt,name=k,proto3" json:"k,omitempty"`
+	M      int32  `protobuf:"varint,4,opt,name=m,proto3" json:"m,omitempty"`
+	// Bytes. 0 leaves Ceph's 4096. A set value must be a multiple of 4096.
+	// 16384 is the Tentacle FastEC recommendation.
+	StripeUnit         int32  `protobuf:"varint,5,opt,name=stripe_unit,json=stripeUnit,proto3" json:"stripe_unit,omitempty"`
+	CrushFailureDomain string `protobuf:"bytes,6,opt,name=crush_failure_domain,json=crushFailureDomain,proto3" json:"crush_failure_domain,omitempty"`
+	CrushDeviceClass   string `protobuf:"bytes,7,opt,name=crush_device_class,json=crushDeviceClass,proto3" json:"crush_device_class,omitempty"`
+	Technique          string `protobuf:"bytes,8,opt,name=technique,proto3" json:"technique,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *CephErasureProfileSpec) Reset() {
+	*x = CephErasureProfileSpec{}
+	mi := &file_controller_proto_msgTypes[385]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CephErasureProfileSpec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CephErasureProfileSpec) ProtoMessage() {}
+
+func (x *CephErasureProfileSpec) ProtoReflect() protoreflect.Message {
+	mi := &file_controller_proto_msgTypes[385]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CephErasureProfileSpec.ProtoReflect.Descriptor instead.
+func (*CephErasureProfileSpec) Descriptor() ([]byte, []int) {
+	return file_controller_proto_rawDescGZIP(), []int{385}
+}
+
+func (x *CephErasureProfileSpec) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CephErasureProfileSpec) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *CephErasureProfileSpec) GetK() int32 {
+	if x != nil {
+		return x.K
+	}
+	return 0
+}
+
+func (x *CephErasureProfileSpec) GetM() int32 {
+	if x != nil {
+		return x.M
+	}
+	return 0
+}
+
+func (x *CephErasureProfileSpec) GetStripeUnit() int32 {
+	if x != nil {
+		return x.StripeUnit
+	}
+	return 0
+}
+
+func (x *CephErasureProfileSpec) GetCrushFailureDomain() string {
+	if x != nil {
+		return x.CrushFailureDomain
+	}
+	return ""
+}
+
+func (x *CephErasureProfileSpec) GetCrushDeviceClass() string {
+	if x != nil {
+		return x.CrushDeviceClass
+	}
+	return ""
+}
+
+func (x *CephErasureProfileSpec) GetTechnique() string {
+	if x != nil {
+		return x.Technique
+	}
+	return ""
+}
+
 type CephRecoverySpec struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	MaxBackfills      int32                  `protobuf:"varint,1,opt,name=max_backfills,json=maxBackfills,proto3" json:"max_backfills,omitempty"`
@@ -26265,7 +26435,7 @@ type CephRecoverySpec struct {
 
 func (x *CephRecoverySpec) Reset() {
 	*x = CephRecoverySpec{}
-	mi := &file_controller_proto_msgTypes[385]
+	mi := &file_controller_proto_msgTypes[386]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26277,7 +26447,7 @@ func (x *CephRecoverySpec) String() string {
 func (*CephRecoverySpec) ProtoMessage() {}
 
 func (x *CephRecoverySpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[385]
+	mi := &file_controller_proto_msgTypes[386]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26290,7 +26460,7 @@ func (x *CephRecoverySpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephRecoverySpec.ProtoReflect.Descriptor instead.
 func (*CephRecoverySpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{385}
+	return file_controller_proto_rawDescGZIP(), []int{386}
 }
 
 func (x *CephRecoverySpec) GetMaxBackfills() int32 {
@@ -26342,7 +26512,7 @@ type CephExternalCroitSpec struct {
 
 func (x *CephExternalCroitSpec) Reset() {
 	*x = CephExternalCroitSpec{}
-	mi := &file_controller_proto_msgTypes[386]
+	mi := &file_controller_proto_msgTypes[387]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26354,7 +26524,7 @@ func (x *CephExternalCroitSpec) String() string {
 func (*CephExternalCroitSpec) ProtoMessage() {}
 
 func (x *CephExternalCroitSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[386]
+	mi := &file_controller_proto_msgTypes[387]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26367,7 +26537,7 @@ func (x *CephExternalCroitSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephExternalCroitSpec.ProtoReflect.Descriptor instead.
 func (*CephExternalCroitSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{386}
+	return file_controller_proto_rawDescGZIP(), []int{387}
 }
 
 func (x *CephExternalCroitSpec) GetApiUrl() string {
@@ -26414,7 +26584,7 @@ type CephExternalSpec struct {
 
 func (x *CephExternalSpec) Reset() {
 	*x = CephExternalSpec{}
-	mi := &file_controller_proto_msgTypes[387]
+	mi := &file_controller_proto_msgTypes[388]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26426,7 +26596,7 @@ func (x *CephExternalSpec) String() string {
 func (*CephExternalSpec) ProtoMessage() {}
 
 func (x *CephExternalSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[387]
+	mi := &file_controller_proto_msgTypes[388]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26439,7 +26609,7 @@ func (x *CephExternalSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephExternalSpec.ProtoReflect.Descriptor instead.
 func (*CephExternalSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{387}
+	return file_controller_proto_rawDescGZIP(), []int{388}
 }
 
 func (x *CephExternalSpec) GetMonHosts() string {
@@ -26532,15 +26702,20 @@ type CephClusterSpec struct {
 	// host (default), rack, or room. Pools without crush_rule use kcore-<domain>.
 	FailureDomain string `protobuf:"bytes,16,opt,name=failure_domain,json=failureDomain,proto3" json:"failure_domain,omitempty"`
 	// When true with failure_domain=room, enable stretch mode (tiebreaker mon).
-	Stretch       bool               `protobuf:"varint,17,opt,name=stretch,proto3" json:"stretch,omitempty"`
-	Mirroring     *CephMirroringSpec `protobuf:"bytes,18,opt,name=mirroring,proto3" json:"mirroring,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Stretch   bool               `protobuf:"varint,17,opt,name=stretch,proto3" json:"stretch,omitempty"`
+	Mirroring *CephMirroringSpec `protobuf:"bytes,18,opt,name=mirroring,proto3" json:"mirroring,omitempty"`
+	// Created before pools. Immutable in Ceph after the first successful set.
+	ErasureProfiles []*CephErasureProfileSpec `protobuf:"bytes,19,rep,name=erasure_profiles,json=erasureProfiles,proto3" json:"erasure_profiles,omitempty"`
+	// When set, osd_pool_default_flag_ec_optimizations so new erasure pools
+	// inherit allow_ec_optimizations. A pool's own flag still wins.
+	EcOptimizationsDefault *bool `protobuf:"varint,20,opt,name=ec_optimizations_default,json=ecOptimizationsDefault,proto3,oneof" json:"ec_optimizations_default,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *CephClusterSpec) Reset() {
 	*x = CephClusterSpec{}
-	mi := &file_controller_proto_msgTypes[388]
+	mi := &file_controller_proto_msgTypes[389]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26552,7 +26727,7 @@ func (x *CephClusterSpec) String() string {
 func (*CephClusterSpec) ProtoMessage() {}
 
 func (x *CephClusterSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[388]
+	mi := &file_controller_proto_msgTypes[389]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26565,7 +26740,7 @@ func (x *CephClusterSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephClusterSpec.ProtoReflect.Descriptor instead.
 func (*CephClusterSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{388}
+	return file_controller_proto_rawDescGZIP(), []int{389}
 }
 
 func (x *CephClusterSpec) GetFsid() string {
@@ -26694,6 +26869,20 @@ func (x *CephClusterSpec) GetMirroring() *CephMirroringSpec {
 	return nil
 }
 
+func (x *CephClusterSpec) GetErasureProfiles() []*CephErasureProfileSpec {
+	if x != nil {
+		return x.ErasureProfiles
+	}
+	return nil
+}
+
+func (x *CephClusterSpec) GetEcOptimizationsDefault() bool {
+	if x != nil && x.EcOptimizationsDefault != nil {
+		return *x.EcOptimizationsDefault
+	}
+	return false
+}
+
 type CephPgStateCount struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	State         string                 `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
@@ -26704,7 +26893,7 @@ type CephPgStateCount struct {
 
 func (x *CephPgStateCount) Reset() {
 	*x = CephPgStateCount{}
-	mi := &file_controller_proto_msgTypes[389]
+	mi := &file_controller_proto_msgTypes[390]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26716,7 +26905,7 @@ func (x *CephPgStateCount) String() string {
 func (*CephPgStateCount) ProtoMessage() {}
 
 func (x *CephPgStateCount) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[389]
+	mi := &file_controller_proto_msgTypes[390]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26729,7 +26918,7 @@ func (x *CephPgStateCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephPgStateCount.ProtoReflect.Descriptor instead.
 func (*CephPgStateCount) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{389}
+	return file_controller_proto_rawDescGZIP(), []int{390}
 }
 
 func (x *CephPgStateCount) GetState() string {
@@ -26757,7 +26946,7 @@ type CephHealthCheck struct {
 
 func (x *CephHealthCheck) Reset() {
 	*x = CephHealthCheck{}
-	mi := &file_controller_proto_msgTypes[390]
+	mi := &file_controller_proto_msgTypes[391]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26769,7 +26958,7 @@ func (x *CephHealthCheck) String() string {
 func (*CephHealthCheck) ProtoMessage() {}
 
 func (x *CephHealthCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[390]
+	mi := &file_controller_proto_msgTypes[391]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26782,7 +26971,7 @@ func (x *CephHealthCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephHealthCheck.ProtoReflect.Descriptor instead.
 func (*CephHealthCheck) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{390}
+	return file_controller_proto_rawDescGZIP(), []int{391}
 }
 
 func (x *CephHealthCheck) GetSeverity() string {
@@ -26831,7 +27020,7 @@ type CephTypedHealth struct {
 
 func (x *CephTypedHealth) Reset() {
 	*x = CephTypedHealth{}
-	mi := &file_controller_proto_msgTypes[391]
+	mi := &file_controller_proto_msgTypes[392]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26843,7 +27032,7 @@ func (x *CephTypedHealth) String() string {
 func (*CephTypedHealth) ProtoMessage() {}
 
 func (x *CephTypedHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[391]
+	mi := &file_controller_proto_msgTypes[392]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26856,7 +27045,7 @@ func (x *CephTypedHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephTypedHealth.ProtoReflect.Descriptor instead.
 func (*CephTypedHealth) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{391}
+	return file_controller_proto_rawDescGZIP(), []int{392}
 }
 
 func (x *CephTypedHealth) GetHealthStatus() string {
@@ -26994,7 +27183,7 @@ type CephClusterStatus struct {
 
 func (x *CephClusterStatus) Reset() {
 	*x = CephClusterStatus{}
-	mi := &file_controller_proto_msgTypes[392]
+	mi := &file_controller_proto_msgTypes[393]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27006,7 +27195,7 @@ func (x *CephClusterStatus) String() string {
 func (*CephClusterStatus) ProtoMessage() {}
 
 func (x *CephClusterStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[392]
+	mi := &file_controller_proto_msgTypes[393]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27019,7 +27208,7 @@ func (x *CephClusterStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephClusterStatus.ProtoReflect.Descriptor instead.
 func (*CephClusterStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{392}
+	return file_controller_proto_rawDescGZIP(), []int{393}
 }
 
 func (x *CephClusterStatus) GetObservedGeneration() int64 {
@@ -27085,7 +27274,7 @@ type CephCluster struct {
 
 func (x *CephCluster) Reset() {
 	*x = CephCluster{}
-	mi := &file_controller_proto_msgTypes[393]
+	mi := &file_controller_proto_msgTypes[394]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27097,7 +27286,7 @@ func (x *CephCluster) String() string {
 func (*CephCluster) ProtoMessage() {}
 
 func (x *CephCluster) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[393]
+	mi := &file_controller_proto_msgTypes[394]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27110,7 +27299,7 @@ func (x *CephCluster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephCluster.ProtoReflect.Descriptor instead.
 func (*CephCluster) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{393}
+	return file_controller_proto_rawDescGZIP(), []int{394}
 }
 
 func (x *CephCluster) GetName() string {
@@ -27164,7 +27353,7 @@ type PlanCephClusterRequest struct {
 
 func (x *PlanCephClusterRequest) Reset() {
 	*x = PlanCephClusterRequest{}
-	mi := &file_controller_proto_msgTypes[394]
+	mi := &file_controller_proto_msgTypes[395]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27176,7 +27365,7 @@ func (x *PlanCephClusterRequest) String() string {
 func (*PlanCephClusterRequest) ProtoMessage() {}
 
 func (x *PlanCephClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[394]
+	mi := &file_controller_proto_msgTypes[395]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27189,7 +27378,7 @@ func (x *PlanCephClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanCephClusterRequest.ProtoReflect.Descriptor instead.
 func (*PlanCephClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{394}
+	return file_controller_proto_rawDescGZIP(), []int{395}
 }
 
 func (x *PlanCephClusterRequest) GetCephCluster() *CephCluster {
@@ -27210,7 +27399,7 @@ type CephNodePlanResult struct {
 
 func (x *CephNodePlanResult) Reset() {
 	*x = CephNodePlanResult{}
-	mi := &file_controller_proto_msgTypes[395]
+	mi := &file_controller_proto_msgTypes[396]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27222,7 +27411,7 @@ func (x *CephNodePlanResult) String() string {
 func (*CephNodePlanResult) ProtoMessage() {}
 
 func (x *CephNodePlanResult) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[395]
+	mi := &file_controller_proto_msgTypes[396]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27235,7 +27424,7 @@ func (x *CephNodePlanResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephNodePlanResult.ProtoReflect.Descriptor instead.
 func (*CephNodePlanResult) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{395}
+	return file_controller_proto_rawDescGZIP(), []int{396}
 }
 
 func (x *CephNodePlanResult) GetNodeId() string {
@@ -27277,7 +27466,7 @@ type PlanCephClusterResponse struct {
 
 func (x *PlanCephClusterResponse) Reset() {
 	*x = PlanCephClusterResponse{}
-	mi := &file_controller_proto_msgTypes[396]
+	mi := &file_controller_proto_msgTypes[397]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27289,7 +27478,7 @@ func (x *PlanCephClusterResponse) String() string {
 func (*PlanCephClusterResponse) ProtoMessage() {}
 
 func (x *PlanCephClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[396]
+	mi := &file_controller_proto_msgTypes[397]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27302,7 +27491,7 @@ func (x *PlanCephClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanCephClusterResponse.ProtoReflect.Descriptor instead.
 func (*PlanCephClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{396}
+	return file_controller_proto_rawDescGZIP(), []int{397}
 }
 
 func (x *PlanCephClusterResponse) GetOk() bool {
@@ -27356,7 +27545,7 @@ type CreateCephClusterRequest struct {
 
 func (x *CreateCephClusterRequest) Reset() {
 	*x = CreateCephClusterRequest{}
-	mi := &file_controller_proto_msgTypes[397]
+	mi := &file_controller_proto_msgTypes[398]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27368,7 +27557,7 @@ func (x *CreateCephClusterRequest) String() string {
 func (*CreateCephClusterRequest) ProtoMessage() {}
 
 func (x *CreateCephClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[397]
+	mi := &file_controller_proto_msgTypes[398]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27381,7 +27570,7 @@ func (x *CreateCephClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCephClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreateCephClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{397}
+	return file_controller_proto_rawDescGZIP(), []int{398}
 }
 
 func (x *CreateCephClusterRequest) GetCephCluster() *CephCluster {
@@ -27403,7 +27592,7 @@ type CreateCephClusterResponse struct {
 
 func (x *CreateCephClusterResponse) Reset() {
 	*x = CreateCephClusterResponse{}
-	mi := &file_controller_proto_msgTypes[398]
+	mi := &file_controller_proto_msgTypes[399]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27415,7 +27604,7 @@ func (x *CreateCephClusterResponse) String() string {
 func (*CreateCephClusterResponse) ProtoMessage() {}
 
 func (x *CreateCephClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[398]
+	mi := &file_controller_proto_msgTypes[399]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27428,7 +27617,7 @@ func (x *CreateCephClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCephClusterResponse.ProtoReflect.Descriptor instead.
 func (*CreateCephClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{398}
+	return file_controller_proto_rawDescGZIP(), []int{399}
 }
 
 func (x *CreateCephClusterResponse) GetSuccess() bool {
@@ -27468,7 +27657,7 @@ type GetCephClusterRequest struct {
 
 func (x *GetCephClusterRequest) Reset() {
 	*x = GetCephClusterRequest{}
-	mi := &file_controller_proto_msgTypes[399]
+	mi := &file_controller_proto_msgTypes[400]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27480,7 +27669,7 @@ func (x *GetCephClusterRequest) String() string {
 func (*GetCephClusterRequest) ProtoMessage() {}
 
 func (x *GetCephClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[399]
+	mi := &file_controller_proto_msgTypes[400]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27493,7 +27682,7 @@ func (x *GetCephClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCephClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetCephClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{399}
+	return file_controller_proto_rawDescGZIP(), []int{400}
 }
 
 func (x *GetCephClusterRequest) GetName() string {
@@ -27512,7 +27701,7 @@ type GetCephClusterResponse struct {
 
 func (x *GetCephClusterResponse) Reset() {
 	*x = GetCephClusterResponse{}
-	mi := &file_controller_proto_msgTypes[400]
+	mi := &file_controller_proto_msgTypes[401]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27524,7 +27713,7 @@ func (x *GetCephClusterResponse) String() string {
 func (*GetCephClusterResponse) ProtoMessage() {}
 
 func (x *GetCephClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[400]
+	mi := &file_controller_proto_msgTypes[401]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27537,7 +27726,7 @@ func (x *GetCephClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCephClusterResponse.ProtoReflect.Descriptor instead.
 func (*GetCephClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{400}
+	return file_controller_proto_rawDescGZIP(), []int{401}
 }
 
 func (x *GetCephClusterResponse) GetCephCluster() *CephCluster {
@@ -27555,7 +27744,7 @@ type ListCephClustersRequest struct {
 
 func (x *ListCephClustersRequest) Reset() {
 	*x = ListCephClustersRequest{}
-	mi := &file_controller_proto_msgTypes[401]
+	mi := &file_controller_proto_msgTypes[402]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27567,7 +27756,7 @@ func (x *ListCephClustersRequest) String() string {
 func (*ListCephClustersRequest) ProtoMessage() {}
 
 func (x *ListCephClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[401]
+	mi := &file_controller_proto_msgTypes[402]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27580,7 +27769,7 @@ func (x *ListCephClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCephClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListCephClustersRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{401}
+	return file_controller_proto_rawDescGZIP(), []int{402}
 }
 
 type ListCephClustersResponse struct {
@@ -27592,7 +27781,7 @@ type ListCephClustersResponse struct {
 
 func (x *ListCephClustersResponse) Reset() {
 	*x = ListCephClustersResponse{}
-	mi := &file_controller_proto_msgTypes[402]
+	mi := &file_controller_proto_msgTypes[403]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27604,7 +27793,7 @@ func (x *ListCephClustersResponse) String() string {
 func (*ListCephClustersResponse) ProtoMessage() {}
 
 func (x *ListCephClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[402]
+	mi := &file_controller_proto_msgTypes[403]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27617,7 +27806,7 @@ func (x *ListCephClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCephClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListCephClustersResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{402}
+	return file_controller_proto_rawDescGZIP(), []int{403}
 }
 
 func (x *ListCephClustersResponse) GetCephClusters() []*CephCluster {
@@ -27639,7 +27828,7 @@ type DeleteCephClusterRequest struct {
 
 func (x *DeleteCephClusterRequest) Reset() {
 	*x = DeleteCephClusterRequest{}
-	mi := &file_controller_proto_msgTypes[403]
+	mi := &file_controller_proto_msgTypes[404]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27651,7 +27840,7 @@ func (x *DeleteCephClusterRequest) String() string {
 func (*DeleteCephClusterRequest) ProtoMessage() {}
 
 func (x *DeleteCephClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[403]
+	mi := &file_controller_proto_msgTypes[404]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27664,7 +27853,7 @@ func (x *DeleteCephClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCephClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCephClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{403}
+	return file_controller_proto_rawDescGZIP(), []int{404}
 }
 
 func (x *DeleteCephClusterRequest) GetName() string {
@@ -27690,7 +27879,7 @@ type DeleteCephClusterResponse struct {
 
 func (x *DeleteCephClusterResponse) Reset() {
 	*x = DeleteCephClusterResponse{}
-	mi := &file_controller_proto_msgTypes[404]
+	mi := &file_controller_proto_msgTypes[405]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27702,7 +27891,7 @@ func (x *DeleteCephClusterResponse) String() string {
 func (*DeleteCephClusterResponse) ProtoMessage() {}
 
 func (x *DeleteCephClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[404]
+	mi := &file_controller_proto_msgTypes[405]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27715,7 +27904,7 @@ func (x *DeleteCephClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCephClusterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteCephClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{404}
+	return file_controller_proto_rawDescGZIP(), []int{405}
 }
 
 func (x *DeleteCephClusterResponse) GetSuccess() bool {
@@ -27734,7 +27923,7 @@ type GetCephClusterCapacityRequest struct {
 
 func (x *GetCephClusterCapacityRequest) Reset() {
 	*x = GetCephClusterCapacityRequest{}
-	mi := &file_controller_proto_msgTypes[405]
+	mi := &file_controller_proto_msgTypes[406]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27746,7 +27935,7 @@ func (x *GetCephClusterCapacityRequest) String() string {
 func (*GetCephClusterCapacityRequest) ProtoMessage() {}
 
 func (x *GetCephClusterCapacityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[405]
+	mi := &file_controller_proto_msgTypes[406]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27759,7 +27948,7 @@ func (x *GetCephClusterCapacityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCephClusterCapacityRequest.ProtoReflect.Descriptor instead.
 func (*GetCephClusterCapacityRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{405}
+	return file_controller_proto_rawDescGZIP(), []int{406}
 }
 
 func (x *GetCephClusterCapacityRequest) GetName() string {
@@ -27785,7 +27974,7 @@ type GetCephClusterCapacityResponse struct {
 
 func (x *GetCephClusterCapacityResponse) Reset() {
 	*x = GetCephClusterCapacityResponse{}
-	mi := &file_controller_proto_msgTypes[406]
+	mi := &file_controller_proto_msgTypes[407]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27797,7 +27986,7 @@ func (x *GetCephClusterCapacityResponse) String() string {
 func (*GetCephClusterCapacityResponse) ProtoMessage() {}
 
 func (x *GetCephClusterCapacityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[406]
+	mi := &file_controller_proto_msgTypes[407]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27810,7 +27999,7 @@ func (x *GetCephClusterCapacityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCephClusterCapacityResponse.ProtoReflect.Descriptor instead.
 func (*GetCephClusterCapacityResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{406}
+	return file_controller_proto_rawDescGZIP(), []int{407}
 }
 
 func (x *GetCephClusterCapacityResponse) GetOk() bool {
@@ -27878,7 +28067,7 @@ type GetCephDashboardCredentialsRequest struct {
 
 func (x *GetCephDashboardCredentialsRequest) Reset() {
 	*x = GetCephDashboardCredentialsRequest{}
-	mi := &file_controller_proto_msgTypes[407]
+	mi := &file_controller_proto_msgTypes[408]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27890,7 +28079,7 @@ func (x *GetCephDashboardCredentialsRequest) String() string {
 func (*GetCephDashboardCredentialsRequest) ProtoMessage() {}
 
 func (x *GetCephDashboardCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[407]
+	mi := &file_controller_proto_msgTypes[408]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27903,7 +28092,7 @@ func (x *GetCephDashboardCredentialsRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetCephDashboardCredentialsRequest.ProtoReflect.Descriptor instead.
 func (*GetCephDashboardCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{407}
+	return file_controller_proto_rawDescGZIP(), []int{408}
 }
 
 func (x *GetCephDashboardCredentialsRequest) GetName() string {
@@ -27926,7 +28115,7 @@ type GetCephDashboardCredentialsResponse struct {
 
 func (x *GetCephDashboardCredentialsResponse) Reset() {
 	*x = GetCephDashboardCredentialsResponse{}
-	mi := &file_controller_proto_msgTypes[408]
+	mi := &file_controller_proto_msgTypes[409]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27938,7 +28127,7 @@ func (x *GetCephDashboardCredentialsResponse) String() string {
 func (*GetCephDashboardCredentialsResponse) ProtoMessage() {}
 
 func (x *GetCephDashboardCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[408]
+	mi := &file_controller_proto_msgTypes[409]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27951,7 +28140,7 @@ func (x *GetCephDashboardCredentialsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetCephDashboardCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*GetCephDashboardCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{408}
+	return file_controller_proto_rawDescGZIP(), []int{409}
 }
 
 func (x *GetCephDashboardCredentialsResponse) GetName() string {
@@ -28001,7 +28190,7 @@ type SetCephDashboardCredentialsRequest struct {
 
 func (x *SetCephDashboardCredentialsRequest) Reset() {
 	*x = SetCephDashboardCredentialsRequest{}
-	mi := &file_controller_proto_msgTypes[409]
+	mi := &file_controller_proto_msgTypes[410]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28013,7 +28202,7 @@ func (x *SetCephDashboardCredentialsRequest) String() string {
 func (*SetCephDashboardCredentialsRequest) ProtoMessage() {}
 
 func (x *SetCephDashboardCredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[409]
+	mi := &file_controller_proto_msgTypes[410]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28026,7 +28215,7 @@ func (x *SetCephDashboardCredentialsRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use SetCephDashboardCredentialsRequest.ProtoReflect.Descriptor instead.
 func (*SetCephDashboardCredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{409}
+	return file_controller_proto_rawDescGZIP(), []int{410}
 }
 
 func (x *SetCephDashboardCredentialsRequest) GetName() string {
@@ -28067,7 +28256,7 @@ type SetCephDashboardCredentialsResponse struct {
 
 func (x *SetCephDashboardCredentialsResponse) Reset() {
 	*x = SetCephDashboardCredentialsResponse{}
-	mi := &file_controller_proto_msgTypes[410]
+	mi := &file_controller_proto_msgTypes[411]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28079,7 +28268,7 @@ func (x *SetCephDashboardCredentialsResponse) String() string {
 func (*SetCephDashboardCredentialsResponse) ProtoMessage() {}
 
 func (x *SetCephDashboardCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[410]
+	mi := &file_controller_proto_msgTypes[411]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28092,7 +28281,7 @@ func (x *SetCephDashboardCredentialsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use SetCephDashboardCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*SetCephDashboardCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{410}
+	return file_controller_proto_rawDescGZIP(), []int{411}
 }
 
 func (x *SetCephDashboardCredentialsResponse) GetSuccess() bool {
@@ -28122,7 +28311,7 @@ type FinalizeCephOsdReleaseRequest struct {
 
 func (x *FinalizeCephOsdReleaseRequest) Reset() {
 	*x = FinalizeCephOsdReleaseRequest{}
-	mi := &file_controller_proto_msgTypes[411]
+	mi := &file_controller_proto_msgTypes[412]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28134,7 +28323,7 @@ func (x *FinalizeCephOsdReleaseRequest) String() string {
 func (*FinalizeCephOsdReleaseRequest) ProtoMessage() {}
 
 func (x *FinalizeCephOsdReleaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[411]
+	mi := &file_controller_proto_msgTypes[412]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28147,7 +28336,7 @@ func (x *FinalizeCephOsdReleaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinalizeCephOsdReleaseRequest.ProtoReflect.Descriptor instead.
 func (*FinalizeCephOsdReleaseRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{411}
+	return file_controller_proto_rawDescGZIP(), []int{412}
 }
 
 func (x *FinalizeCephOsdReleaseRequest) GetName() string {
@@ -28182,7 +28371,7 @@ type FinalizeCephOsdReleaseResponse struct {
 
 func (x *FinalizeCephOsdReleaseResponse) Reset() {
 	*x = FinalizeCephOsdReleaseResponse{}
-	mi := &file_controller_proto_msgTypes[412]
+	mi := &file_controller_proto_msgTypes[413]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28194,7 +28383,7 @@ func (x *FinalizeCephOsdReleaseResponse) String() string {
 func (*FinalizeCephOsdReleaseResponse) ProtoMessage() {}
 
 func (x *FinalizeCephOsdReleaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[412]
+	mi := &file_controller_proto_msgTypes[413]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28207,7 +28396,7 @@ func (x *FinalizeCephOsdReleaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinalizeCephOsdReleaseResponse.ProtoReflect.Descriptor instead.
 func (*FinalizeCephOsdReleaseResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{412}
+	return file_controller_proto_rawDescGZIP(), []int{413}
 }
 
 func (x *FinalizeCephOsdReleaseResponse) GetSuccess() bool {
@@ -28241,7 +28430,7 @@ type RotateCephMonKeyRequest struct {
 
 func (x *RotateCephMonKeyRequest) Reset() {
 	*x = RotateCephMonKeyRequest{}
-	mi := &file_controller_proto_msgTypes[413]
+	mi := &file_controller_proto_msgTypes[414]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28253,7 +28442,7 @@ func (x *RotateCephMonKeyRequest) String() string {
 func (*RotateCephMonKeyRequest) ProtoMessage() {}
 
 func (x *RotateCephMonKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[413]
+	mi := &file_controller_proto_msgTypes[414]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28266,7 +28455,7 @@ func (x *RotateCephMonKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCephMonKeyRequest.ProtoReflect.Descriptor instead.
 func (*RotateCephMonKeyRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{413}
+	return file_controller_proto_rawDescGZIP(), []int{414}
 }
 
 func (x *RotateCephMonKeyRequest) GetName() string {
@@ -28293,7 +28482,7 @@ type RotateCephMonKeyResponse struct {
 
 func (x *RotateCephMonKeyResponse) Reset() {
 	*x = RotateCephMonKeyResponse{}
-	mi := &file_controller_proto_msgTypes[414]
+	mi := &file_controller_proto_msgTypes[415]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28305,7 +28494,7 @@ func (x *RotateCephMonKeyResponse) String() string {
 func (*RotateCephMonKeyResponse) ProtoMessage() {}
 
 func (x *RotateCephMonKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[414]
+	mi := &file_controller_proto_msgTypes[415]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28318,7 +28507,7 @@ func (x *RotateCephMonKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCephMonKeyResponse.ProtoReflect.Descriptor instead.
 func (*RotateCephMonKeyResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{414}
+	return file_controller_proto_rawDescGZIP(), []int{415}
 }
 
 func (x *RotateCephMonKeyResponse) GetSuccess() bool {
@@ -28347,7 +28536,7 @@ type RotateCephOsdDmcryptRequest struct {
 
 func (x *RotateCephOsdDmcryptRequest) Reset() {
 	*x = RotateCephOsdDmcryptRequest{}
-	mi := &file_controller_proto_msgTypes[415]
+	mi := &file_controller_proto_msgTypes[416]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28359,7 +28548,7 @@ func (x *RotateCephOsdDmcryptRequest) String() string {
 func (*RotateCephOsdDmcryptRequest) ProtoMessage() {}
 
 func (x *RotateCephOsdDmcryptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[415]
+	mi := &file_controller_proto_msgTypes[416]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28372,7 +28561,7 @@ func (x *RotateCephOsdDmcryptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCephOsdDmcryptRequest.ProtoReflect.Descriptor instead.
 func (*RotateCephOsdDmcryptRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{415}
+	return file_controller_proto_rawDescGZIP(), []int{416}
 }
 
 func (x *RotateCephOsdDmcryptRequest) GetName() string {
@@ -28406,7 +28595,7 @@ type RotateCephOsdDmcryptResponse struct {
 
 func (x *RotateCephOsdDmcryptResponse) Reset() {
 	*x = RotateCephOsdDmcryptResponse{}
-	mi := &file_controller_proto_msgTypes[416]
+	mi := &file_controller_proto_msgTypes[417]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28418,7 +28607,7 @@ func (x *RotateCephOsdDmcryptResponse) String() string {
 func (*RotateCephOsdDmcryptResponse) ProtoMessage() {}
 
 func (x *RotateCephOsdDmcryptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[416]
+	mi := &file_controller_proto_msgTypes[417]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28431,7 +28620,7 @@ func (x *RotateCephOsdDmcryptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateCephOsdDmcryptResponse.ProtoReflect.Descriptor instead.
 func (*RotateCephOsdDmcryptResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{416}
+	return file_controller_proto_rawDescGZIP(), []int{417}
 }
 
 func (x *RotateCephOsdDmcryptResponse) GetSuccess() bool {
@@ -28461,7 +28650,7 @@ type VolumeTrashEntry struct {
 
 func (x *VolumeTrashEntry) Reset() {
 	*x = VolumeTrashEntry{}
-	mi := &file_controller_proto_msgTypes[417]
+	mi := &file_controller_proto_msgTypes[418]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28473,7 +28662,7 @@ func (x *VolumeTrashEntry) String() string {
 func (*VolumeTrashEntry) ProtoMessage() {}
 
 func (x *VolumeTrashEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[417]
+	mi := &file_controller_proto_msgTypes[418]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28486,7 +28675,7 @@ func (x *VolumeTrashEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolumeTrashEntry.ProtoReflect.Descriptor instead.
 func (*VolumeTrashEntry) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{417}
+	return file_controller_proto_rawDescGZIP(), []int{418}
 }
 
 func (x *VolumeTrashEntry) GetId() string {
@@ -28534,7 +28723,7 @@ type ListVolumeTrashRequest struct {
 
 func (x *ListVolumeTrashRequest) Reset() {
 	*x = ListVolumeTrashRequest{}
-	mi := &file_controller_proto_msgTypes[418]
+	mi := &file_controller_proto_msgTypes[419]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28546,7 +28735,7 @@ func (x *ListVolumeTrashRequest) String() string {
 func (*ListVolumeTrashRequest) ProtoMessage() {}
 
 func (x *ListVolumeTrashRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[418]
+	mi := &file_controller_proto_msgTypes[419]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28559,7 +28748,7 @@ func (x *ListVolumeTrashRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVolumeTrashRequest.ProtoReflect.Descriptor instead.
 func (*ListVolumeTrashRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{418}
+	return file_controller_proto_rawDescGZIP(), []int{419}
 }
 
 func (x *ListVolumeTrashRequest) GetPool() string {
@@ -28585,7 +28774,7 @@ type ListVolumeTrashResponse struct {
 
 func (x *ListVolumeTrashResponse) Reset() {
 	*x = ListVolumeTrashResponse{}
-	mi := &file_controller_proto_msgTypes[419]
+	mi := &file_controller_proto_msgTypes[420]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28597,7 +28786,7 @@ func (x *ListVolumeTrashResponse) String() string {
 func (*ListVolumeTrashResponse) ProtoMessage() {}
 
 func (x *ListVolumeTrashResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[419]
+	mi := &file_controller_proto_msgTypes[420]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28610,7 +28799,7 @@ func (x *ListVolumeTrashResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVolumeTrashResponse.ProtoReflect.Descriptor instead.
 func (*ListVolumeTrashResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{419}
+	return file_controller_proto_rawDescGZIP(), []int{420}
 }
 
 func (x *ListVolumeTrashResponse) GetEntries() []*VolumeTrashEntry {
@@ -28633,7 +28822,7 @@ type PurgeVolumeTrashRequest struct {
 
 func (x *PurgeVolumeTrashRequest) Reset() {
 	*x = PurgeVolumeTrashRequest{}
-	mi := &file_controller_proto_msgTypes[420]
+	mi := &file_controller_proto_msgTypes[421]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28645,7 +28834,7 @@ func (x *PurgeVolumeTrashRequest) String() string {
 func (*PurgeVolumeTrashRequest) ProtoMessage() {}
 
 func (x *PurgeVolumeTrashRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[420]
+	mi := &file_controller_proto_msgTypes[421]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28658,7 +28847,7 @@ func (x *PurgeVolumeTrashRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeVolumeTrashRequest.ProtoReflect.Descriptor instead.
 func (*PurgeVolumeTrashRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{420}
+	return file_controller_proto_rawDescGZIP(), []int{421}
 }
 
 func (x *PurgeVolumeTrashRequest) GetPool() string {
@@ -28700,7 +28889,7 @@ type PurgeVolumeTrashResponse struct {
 
 func (x *PurgeVolumeTrashResponse) Reset() {
 	*x = PurgeVolumeTrashResponse{}
-	mi := &file_controller_proto_msgTypes[421]
+	mi := &file_controller_proto_msgTypes[422]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28712,7 +28901,7 @@ func (x *PurgeVolumeTrashResponse) String() string {
 func (*PurgeVolumeTrashResponse) ProtoMessage() {}
 
 func (x *PurgeVolumeTrashResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[421]
+	mi := &file_controller_proto_msgTypes[422]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28725,7 +28914,7 @@ func (x *PurgeVolumeTrashResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeVolumeTrashResponse.ProtoReflect.Descriptor instead.
 func (*PurgeVolumeTrashResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{421}
+	return file_controller_proto_rawDescGZIP(), []int{422}
 }
 
 func (x *PurgeVolumeTrashResponse) GetSuccess() bool {
@@ -28761,7 +28950,7 @@ type CephDeviceClassCapacity struct {
 
 func (x *CephDeviceClassCapacity) Reset() {
 	*x = CephDeviceClassCapacity{}
-	mi := &file_controller_proto_msgTypes[422]
+	mi := &file_controller_proto_msgTypes[423]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28773,7 +28962,7 @@ func (x *CephDeviceClassCapacity) String() string {
 func (*CephDeviceClassCapacity) ProtoMessage() {}
 
 func (x *CephDeviceClassCapacity) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[422]
+	mi := &file_controller_proto_msgTypes[423]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28786,7 +28975,7 @@ func (x *CephDeviceClassCapacity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephDeviceClassCapacity.ProtoReflect.Descriptor instead.
 func (*CephDeviceClassCapacity) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{422}
+	return file_controller_proto_rawDescGZIP(), []int{423}
 }
 
 func (x *CephDeviceClassCapacity) GetDeviceClass() string {
@@ -28830,7 +29019,7 @@ type CephPoolCapacity struct {
 
 func (x *CephPoolCapacity) Reset() {
 	*x = CephPoolCapacity{}
-	mi := &file_controller_proto_msgTypes[423]
+	mi := &file_controller_proto_msgTypes[424]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28842,7 +29031,7 @@ func (x *CephPoolCapacity) String() string {
 func (*CephPoolCapacity) ProtoMessage() {}
 
 func (x *CephPoolCapacity) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[423]
+	mi := &file_controller_proto_msgTypes[424]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28855,7 +29044,7 @@ func (x *CephPoolCapacity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CephPoolCapacity.ProtoReflect.Descriptor instead.
 func (*CephPoolCapacity) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{423}
+	return file_controller_proto_rawDescGZIP(), []int{424}
 }
 
 func (x *CephPoolCapacity) GetName() string {
@@ -28903,7 +29092,7 @@ type SharedFilesystemClientSpec struct {
 
 func (x *SharedFilesystemClientSpec) Reset() {
 	*x = SharedFilesystemClientSpec{}
-	mi := &file_controller_proto_msgTypes[424]
+	mi := &file_controller_proto_msgTypes[425]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28915,7 +29104,7 @@ func (x *SharedFilesystemClientSpec) String() string {
 func (*SharedFilesystemClientSpec) ProtoMessage() {}
 
 func (x *SharedFilesystemClientSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[424]
+	mi := &file_controller_proto_msgTypes[425]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28928,7 +29117,7 @@ func (x *SharedFilesystemClientSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFilesystemClientSpec.ProtoReflect.Descriptor instead.
 func (*SharedFilesystemClientSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{424}
+	return file_controller_proto_rawDescGZIP(), []int{425}
 }
 
 func (x *SharedFilesystemClientSpec) GetName() string {
@@ -28958,7 +29147,7 @@ type SharedFilesystemSpec struct {
 
 func (x *SharedFilesystemSpec) Reset() {
 	*x = SharedFilesystemSpec{}
-	mi := &file_controller_proto_msgTypes[425]
+	mi := &file_controller_proto_msgTypes[426]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28970,7 +29159,7 @@ func (x *SharedFilesystemSpec) String() string {
 func (*SharedFilesystemSpec) ProtoMessage() {}
 
 func (x *SharedFilesystemSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[425]
+	mi := &file_controller_proto_msgTypes[426]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28983,7 +29172,7 @@ func (x *SharedFilesystemSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFilesystemSpec.ProtoReflect.Descriptor instead.
 func (*SharedFilesystemSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{425}
+	return file_controller_proto_rawDescGZIP(), []int{426}
 }
 
 func (x *SharedFilesystemSpec) GetCephCluster() string {
@@ -29026,7 +29215,7 @@ type SharedFilesystemStatus struct {
 
 func (x *SharedFilesystemStatus) Reset() {
 	*x = SharedFilesystemStatus{}
-	mi := &file_controller_proto_msgTypes[426]
+	mi := &file_controller_proto_msgTypes[427]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29038,7 +29227,7 @@ func (x *SharedFilesystemStatus) String() string {
 func (*SharedFilesystemStatus) ProtoMessage() {}
 
 func (x *SharedFilesystemStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[426]
+	mi := &file_controller_proto_msgTypes[427]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29051,7 +29240,7 @@ func (x *SharedFilesystemStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFilesystemStatus.ProtoReflect.Descriptor instead.
 func (*SharedFilesystemStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{426}
+	return file_controller_proto_rawDescGZIP(), []int{427}
 }
 
 func (x *SharedFilesystemStatus) GetObservedGeneration() int64 {
@@ -29096,7 +29285,7 @@ type SharedFilesystem struct {
 
 func (x *SharedFilesystem) Reset() {
 	*x = SharedFilesystem{}
-	mi := &file_controller_proto_msgTypes[427]
+	mi := &file_controller_proto_msgTypes[428]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29108,7 +29297,7 @@ func (x *SharedFilesystem) String() string {
 func (*SharedFilesystem) ProtoMessage() {}
 
 func (x *SharedFilesystem) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[427]
+	mi := &file_controller_proto_msgTypes[428]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29121,7 +29310,7 @@ func (x *SharedFilesystem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFilesystem.ProtoReflect.Descriptor instead.
 func (*SharedFilesystem) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{427}
+	return file_controller_proto_rawDescGZIP(), []int{428}
 }
 
 func (x *SharedFilesystem) GetName() string {
@@ -29175,7 +29364,7 @@ type CreateSharedFilesystemRequest struct {
 
 func (x *CreateSharedFilesystemRequest) Reset() {
 	*x = CreateSharedFilesystemRequest{}
-	mi := &file_controller_proto_msgTypes[428]
+	mi := &file_controller_proto_msgTypes[429]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29187,7 +29376,7 @@ func (x *CreateSharedFilesystemRequest) String() string {
 func (*CreateSharedFilesystemRequest) ProtoMessage() {}
 
 func (x *CreateSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[428]
+	mi := &file_controller_proto_msgTypes[429]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29200,7 +29389,7 @@ func (x *CreateSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSharedFilesystemRequest.ProtoReflect.Descriptor instead.
 func (*CreateSharedFilesystemRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{428}
+	return file_controller_proto_rawDescGZIP(), []int{429}
 }
 
 func (x *CreateSharedFilesystemRequest) GetSharedFilesystem() *SharedFilesystem {
@@ -29222,7 +29411,7 @@ type CreateSharedFilesystemResponse struct {
 
 func (x *CreateSharedFilesystemResponse) Reset() {
 	*x = CreateSharedFilesystemResponse{}
-	mi := &file_controller_proto_msgTypes[429]
+	mi := &file_controller_proto_msgTypes[430]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29234,7 +29423,7 @@ func (x *CreateSharedFilesystemResponse) String() string {
 func (*CreateSharedFilesystemResponse) ProtoMessage() {}
 
 func (x *CreateSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[429]
+	mi := &file_controller_proto_msgTypes[430]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29247,7 +29436,7 @@ func (x *CreateSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSharedFilesystemResponse.ProtoReflect.Descriptor instead.
 func (*CreateSharedFilesystemResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{429}
+	return file_controller_proto_rawDescGZIP(), []int{430}
 }
 
 func (x *CreateSharedFilesystemResponse) GetSuccess() bool {
@@ -29287,7 +29476,7 @@ type GetSharedFilesystemRequest struct {
 
 func (x *GetSharedFilesystemRequest) Reset() {
 	*x = GetSharedFilesystemRequest{}
-	mi := &file_controller_proto_msgTypes[430]
+	mi := &file_controller_proto_msgTypes[431]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29299,7 +29488,7 @@ func (x *GetSharedFilesystemRequest) String() string {
 func (*GetSharedFilesystemRequest) ProtoMessage() {}
 
 func (x *GetSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[430]
+	mi := &file_controller_proto_msgTypes[431]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29312,7 +29501,7 @@ func (x *GetSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedFilesystemRequest.ProtoReflect.Descriptor instead.
 func (*GetSharedFilesystemRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{430}
+	return file_controller_proto_rawDescGZIP(), []int{431}
 }
 
 func (x *GetSharedFilesystemRequest) GetName() string {
@@ -29331,7 +29520,7 @@ type GetSharedFilesystemResponse struct {
 
 func (x *GetSharedFilesystemResponse) Reset() {
 	*x = GetSharedFilesystemResponse{}
-	mi := &file_controller_proto_msgTypes[431]
+	mi := &file_controller_proto_msgTypes[432]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29343,7 +29532,7 @@ func (x *GetSharedFilesystemResponse) String() string {
 func (*GetSharedFilesystemResponse) ProtoMessage() {}
 
 func (x *GetSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[431]
+	mi := &file_controller_proto_msgTypes[432]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29356,7 +29545,7 @@ func (x *GetSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSharedFilesystemResponse.ProtoReflect.Descriptor instead.
 func (*GetSharedFilesystemResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{431}
+	return file_controller_proto_rawDescGZIP(), []int{432}
 }
 
 func (x *GetSharedFilesystemResponse) GetSharedFilesystem() *SharedFilesystem {
@@ -29374,7 +29563,7 @@ type ListSharedFilesystemsRequest struct {
 
 func (x *ListSharedFilesystemsRequest) Reset() {
 	*x = ListSharedFilesystemsRequest{}
-	mi := &file_controller_proto_msgTypes[432]
+	mi := &file_controller_proto_msgTypes[433]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29386,7 +29575,7 @@ func (x *ListSharedFilesystemsRequest) String() string {
 func (*ListSharedFilesystemsRequest) ProtoMessage() {}
 
 func (x *ListSharedFilesystemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[432]
+	mi := &file_controller_proto_msgTypes[433]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29399,7 +29588,7 @@ func (x *ListSharedFilesystemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSharedFilesystemsRequest.ProtoReflect.Descriptor instead.
 func (*ListSharedFilesystemsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{432}
+	return file_controller_proto_rawDescGZIP(), []int{433}
 }
 
 type ListSharedFilesystemsResponse struct {
@@ -29411,7 +29600,7 @@ type ListSharedFilesystemsResponse struct {
 
 func (x *ListSharedFilesystemsResponse) Reset() {
 	*x = ListSharedFilesystemsResponse{}
-	mi := &file_controller_proto_msgTypes[433]
+	mi := &file_controller_proto_msgTypes[434]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29423,7 +29612,7 @@ func (x *ListSharedFilesystemsResponse) String() string {
 func (*ListSharedFilesystemsResponse) ProtoMessage() {}
 
 func (x *ListSharedFilesystemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[433]
+	mi := &file_controller_proto_msgTypes[434]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29436,7 +29625,7 @@ func (x *ListSharedFilesystemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSharedFilesystemsResponse.ProtoReflect.Descriptor instead.
 func (*ListSharedFilesystemsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{433}
+	return file_controller_proto_rawDescGZIP(), []int{434}
 }
 
 func (x *ListSharedFilesystemsResponse) GetSharedFilesystems() []*SharedFilesystem {
@@ -29455,7 +29644,7 @@ type DeleteSharedFilesystemRequest struct {
 
 func (x *DeleteSharedFilesystemRequest) Reset() {
 	*x = DeleteSharedFilesystemRequest{}
-	mi := &file_controller_proto_msgTypes[434]
+	mi := &file_controller_proto_msgTypes[435]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29467,7 +29656,7 @@ func (x *DeleteSharedFilesystemRequest) String() string {
 func (*DeleteSharedFilesystemRequest) ProtoMessage() {}
 
 func (x *DeleteSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[434]
+	mi := &file_controller_proto_msgTypes[435]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29480,7 +29669,7 @@ func (x *DeleteSharedFilesystemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSharedFilesystemRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSharedFilesystemRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{434}
+	return file_controller_proto_rawDescGZIP(), []int{435}
 }
 
 func (x *DeleteSharedFilesystemRequest) GetName() string {
@@ -29499,7 +29688,7 @@ type DeleteSharedFilesystemResponse struct {
 
 func (x *DeleteSharedFilesystemResponse) Reset() {
 	*x = DeleteSharedFilesystemResponse{}
-	mi := &file_controller_proto_msgTypes[435]
+	mi := &file_controller_proto_msgTypes[436]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29511,7 +29700,7 @@ func (x *DeleteSharedFilesystemResponse) String() string {
 func (*DeleteSharedFilesystemResponse) ProtoMessage() {}
 
 func (x *DeleteSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[435]
+	mi := &file_controller_proto_msgTypes[436]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29524,7 +29713,7 @@ func (x *DeleteSharedFilesystemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSharedFilesystemResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSharedFilesystemResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{435}
+	return file_controller_proto_rawDescGZIP(), []int{436}
 }
 
 func (x *DeleteSharedFilesystemResponse) GetSuccess() bool {
@@ -29548,7 +29737,7 @@ type ObjectStoreSpec struct {
 
 func (x *ObjectStoreSpec) Reset() {
 	*x = ObjectStoreSpec{}
-	mi := &file_controller_proto_msgTypes[436]
+	mi := &file_controller_proto_msgTypes[437]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29560,7 +29749,7 @@ func (x *ObjectStoreSpec) String() string {
 func (*ObjectStoreSpec) ProtoMessage() {}
 
 func (x *ObjectStoreSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[436]
+	mi := &file_controller_proto_msgTypes[437]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29573,7 +29762,7 @@ func (x *ObjectStoreSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectStoreSpec.ProtoReflect.Descriptor instead.
 func (*ObjectStoreSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{436}
+	return file_controller_proto_rawDescGZIP(), []int{437}
 }
 
 func (x *ObjectStoreSpec) GetCephCluster() string {
@@ -29623,7 +29812,7 @@ type ObjectStoreStatus struct {
 
 func (x *ObjectStoreStatus) Reset() {
 	*x = ObjectStoreStatus{}
-	mi := &file_controller_proto_msgTypes[437]
+	mi := &file_controller_proto_msgTypes[438]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29635,7 +29824,7 @@ func (x *ObjectStoreStatus) String() string {
 func (*ObjectStoreStatus) ProtoMessage() {}
 
 func (x *ObjectStoreStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[437]
+	mi := &file_controller_proto_msgTypes[438]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29648,7 +29837,7 @@ func (x *ObjectStoreStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectStoreStatus.ProtoReflect.Descriptor instead.
 func (*ObjectStoreStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{437}
+	return file_controller_proto_rawDescGZIP(), []int{438}
 }
 
 func (x *ObjectStoreStatus) GetObservedGeneration() int64 {
@@ -29693,7 +29882,7 @@ type ObjectStore struct {
 
 func (x *ObjectStore) Reset() {
 	*x = ObjectStore{}
-	mi := &file_controller_proto_msgTypes[438]
+	mi := &file_controller_proto_msgTypes[439]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29705,7 +29894,7 @@ func (x *ObjectStore) String() string {
 func (*ObjectStore) ProtoMessage() {}
 
 func (x *ObjectStore) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[438]
+	mi := &file_controller_proto_msgTypes[439]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29718,7 +29907,7 @@ func (x *ObjectStore) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectStore.ProtoReflect.Descriptor instead.
 func (*ObjectStore) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{438}
+	return file_controller_proto_rawDescGZIP(), []int{439}
 }
 
 func (x *ObjectStore) GetName() string {
@@ -29772,7 +29961,7 @@ type CreateObjectStoreRequest struct {
 
 func (x *CreateObjectStoreRequest) Reset() {
 	*x = CreateObjectStoreRequest{}
-	mi := &file_controller_proto_msgTypes[439]
+	mi := &file_controller_proto_msgTypes[440]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29784,7 +29973,7 @@ func (x *CreateObjectStoreRequest) String() string {
 func (*CreateObjectStoreRequest) ProtoMessage() {}
 
 func (x *CreateObjectStoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[439]
+	mi := &file_controller_proto_msgTypes[440]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29797,7 +29986,7 @@ func (x *CreateObjectStoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectStoreRequest.ProtoReflect.Descriptor instead.
 func (*CreateObjectStoreRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{439}
+	return file_controller_proto_rawDescGZIP(), []int{440}
 }
 
 func (x *CreateObjectStoreRequest) GetObjectStore() *ObjectStore {
@@ -29819,7 +30008,7 @@ type CreateObjectStoreResponse struct {
 
 func (x *CreateObjectStoreResponse) Reset() {
 	*x = CreateObjectStoreResponse{}
-	mi := &file_controller_proto_msgTypes[440]
+	mi := &file_controller_proto_msgTypes[441]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29831,7 +30020,7 @@ func (x *CreateObjectStoreResponse) String() string {
 func (*CreateObjectStoreResponse) ProtoMessage() {}
 
 func (x *CreateObjectStoreResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[440]
+	mi := &file_controller_proto_msgTypes[441]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29844,7 +30033,7 @@ func (x *CreateObjectStoreResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectStoreResponse.ProtoReflect.Descriptor instead.
 func (*CreateObjectStoreResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{440}
+	return file_controller_proto_rawDescGZIP(), []int{441}
 }
 
 func (x *CreateObjectStoreResponse) GetSuccess() bool {
@@ -29884,7 +30073,7 @@ type GetObjectStoreRequest struct {
 
 func (x *GetObjectStoreRequest) Reset() {
 	*x = GetObjectStoreRequest{}
-	mi := &file_controller_proto_msgTypes[441]
+	mi := &file_controller_proto_msgTypes[442]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29896,7 +30085,7 @@ func (x *GetObjectStoreRequest) String() string {
 func (*GetObjectStoreRequest) ProtoMessage() {}
 
 func (x *GetObjectStoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[441]
+	mi := &file_controller_proto_msgTypes[442]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29909,7 +30098,7 @@ func (x *GetObjectStoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectStoreRequest.ProtoReflect.Descriptor instead.
 func (*GetObjectStoreRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{441}
+	return file_controller_proto_rawDescGZIP(), []int{442}
 }
 
 func (x *GetObjectStoreRequest) GetName() string {
@@ -29928,7 +30117,7 @@ type GetObjectStoreResponse struct {
 
 func (x *GetObjectStoreResponse) Reset() {
 	*x = GetObjectStoreResponse{}
-	mi := &file_controller_proto_msgTypes[442]
+	mi := &file_controller_proto_msgTypes[443]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29940,7 +30129,7 @@ func (x *GetObjectStoreResponse) String() string {
 func (*GetObjectStoreResponse) ProtoMessage() {}
 
 func (x *GetObjectStoreResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[442]
+	mi := &file_controller_proto_msgTypes[443]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29953,7 +30142,7 @@ func (x *GetObjectStoreResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectStoreResponse.ProtoReflect.Descriptor instead.
 func (*GetObjectStoreResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{442}
+	return file_controller_proto_rawDescGZIP(), []int{443}
 }
 
 func (x *GetObjectStoreResponse) GetObjectStore() *ObjectStore {
@@ -29971,7 +30160,7 @@ type ListObjectStoresRequest struct {
 
 func (x *ListObjectStoresRequest) Reset() {
 	*x = ListObjectStoresRequest{}
-	mi := &file_controller_proto_msgTypes[443]
+	mi := &file_controller_proto_msgTypes[444]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29983,7 +30172,7 @@ func (x *ListObjectStoresRequest) String() string {
 func (*ListObjectStoresRequest) ProtoMessage() {}
 
 func (x *ListObjectStoresRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[443]
+	mi := &file_controller_proto_msgTypes[444]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29996,7 +30185,7 @@ func (x *ListObjectStoresRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectStoresRequest.ProtoReflect.Descriptor instead.
 func (*ListObjectStoresRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{443}
+	return file_controller_proto_rawDescGZIP(), []int{444}
 }
 
 type ListObjectStoresResponse struct {
@@ -30008,7 +30197,7 @@ type ListObjectStoresResponse struct {
 
 func (x *ListObjectStoresResponse) Reset() {
 	*x = ListObjectStoresResponse{}
-	mi := &file_controller_proto_msgTypes[444]
+	mi := &file_controller_proto_msgTypes[445]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30020,7 +30209,7 @@ func (x *ListObjectStoresResponse) String() string {
 func (*ListObjectStoresResponse) ProtoMessage() {}
 
 func (x *ListObjectStoresResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[444]
+	mi := &file_controller_proto_msgTypes[445]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30033,7 +30222,7 @@ func (x *ListObjectStoresResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectStoresResponse.ProtoReflect.Descriptor instead.
 func (*ListObjectStoresResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{444}
+	return file_controller_proto_rawDescGZIP(), []int{445}
 }
 
 func (x *ListObjectStoresResponse) GetObjectStores() []*ObjectStore {
@@ -30052,7 +30241,7 @@ type DeleteObjectStoreRequest struct {
 
 func (x *DeleteObjectStoreRequest) Reset() {
 	*x = DeleteObjectStoreRequest{}
-	mi := &file_controller_proto_msgTypes[445]
+	mi := &file_controller_proto_msgTypes[446]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30064,7 +30253,7 @@ func (x *DeleteObjectStoreRequest) String() string {
 func (*DeleteObjectStoreRequest) ProtoMessage() {}
 
 func (x *DeleteObjectStoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[445]
+	mi := &file_controller_proto_msgTypes[446]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30077,7 +30266,7 @@ func (x *DeleteObjectStoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectStoreRequest.ProtoReflect.Descriptor instead.
 func (*DeleteObjectStoreRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{445}
+	return file_controller_proto_rawDescGZIP(), []int{446}
 }
 
 func (x *DeleteObjectStoreRequest) GetName() string {
@@ -30096,7 +30285,7 @@ type DeleteObjectStoreResponse struct {
 
 func (x *DeleteObjectStoreResponse) Reset() {
 	*x = DeleteObjectStoreResponse{}
-	mi := &file_controller_proto_msgTypes[446]
+	mi := &file_controller_proto_msgTypes[447]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30108,7 +30297,7 @@ func (x *DeleteObjectStoreResponse) String() string {
 func (*DeleteObjectStoreResponse) ProtoMessage() {}
 
 func (x *DeleteObjectStoreResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[446]
+	mi := &file_controller_proto_msgTypes[447]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30121,7 +30310,7 @@ func (x *DeleteObjectStoreResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectStoreResponse.ProtoReflect.Descriptor instead.
 func (*DeleteObjectStoreResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{446}
+	return file_controller_proto_rawDescGZIP(), []int{447}
 }
 
 func (x *DeleteObjectStoreResponse) GetSuccess() bool {
@@ -30140,7 +30329,7 @@ type ObjectUserSpec struct {
 
 func (x *ObjectUserSpec) Reset() {
 	*x = ObjectUserSpec{}
-	mi := &file_controller_proto_msgTypes[447]
+	mi := &file_controller_proto_msgTypes[448]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30152,7 +30341,7 @@ func (x *ObjectUserSpec) String() string {
 func (*ObjectUserSpec) ProtoMessage() {}
 
 func (x *ObjectUserSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[447]
+	mi := &file_controller_proto_msgTypes[448]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30165,7 +30354,7 @@ func (x *ObjectUserSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectUserSpec.ProtoReflect.Descriptor instead.
 func (*ObjectUserSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{447}
+	return file_controller_proto_rawDescGZIP(), []int{448}
 }
 
 func (x *ObjectUserSpec) GetStore() string {
@@ -30187,7 +30376,7 @@ type ObjectUser struct {
 
 func (x *ObjectUser) Reset() {
 	*x = ObjectUser{}
-	mi := &file_controller_proto_msgTypes[448]
+	mi := &file_controller_proto_msgTypes[449]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30199,7 +30388,7 @@ func (x *ObjectUser) String() string {
 func (*ObjectUser) ProtoMessage() {}
 
 func (x *ObjectUser) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[448]
+	mi := &file_controller_proto_msgTypes[449]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30212,7 +30401,7 @@ func (x *ObjectUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectUser.ProtoReflect.Descriptor instead.
 func (*ObjectUser) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{448}
+	return file_controller_proto_rawDescGZIP(), []int{449}
 }
 
 func (x *ObjectUser) GetName() string {
@@ -30252,7 +30441,7 @@ type CreateObjectUserRequest struct {
 
 func (x *CreateObjectUserRequest) Reset() {
 	*x = CreateObjectUserRequest{}
-	mi := &file_controller_proto_msgTypes[449]
+	mi := &file_controller_proto_msgTypes[450]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30264,7 +30453,7 @@ func (x *CreateObjectUserRequest) String() string {
 func (*CreateObjectUserRequest) ProtoMessage() {}
 
 func (x *CreateObjectUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[449]
+	mi := &file_controller_proto_msgTypes[450]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30277,7 +30466,7 @@ func (x *CreateObjectUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateObjectUserRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{449}
+	return file_controller_proto_rawDescGZIP(), []int{450}
 }
 
 func (x *CreateObjectUserRequest) GetObjectUser() *ObjectUser {
@@ -30299,7 +30488,7 @@ type CreateObjectUserResponse struct {
 
 func (x *CreateObjectUserResponse) Reset() {
 	*x = CreateObjectUserResponse{}
-	mi := &file_controller_proto_msgTypes[450]
+	mi := &file_controller_proto_msgTypes[451]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30311,7 +30500,7 @@ func (x *CreateObjectUserResponse) String() string {
 func (*CreateObjectUserResponse) ProtoMessage() {}
 
 func (x *CreateObjectUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[450]
+	mi := &file_controller_proto_msgTypes[451]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30324,7 +30513,7 @@ func (x *CreateObjectUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectUserResponse.ProtoReflect.Descriptor instead.
 func (*CreateObjectUserResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{450}
+	return file_controller_proto_rawDescGZIP(), []int{451}
 }
 
 func (x *CreateObjectUserResponse) GetSuccess() bool {
@@ -30358,7 +30547,7 @@ type DeleteObjectUserRequest struct {
 
 func (x *DeleteObjectUserRequest) Reset() {
 	*x = DeleteObjectUserRequest{}
-	mi := &file_controller_proto_msgTypes[451]
+	mi := &file_controller_proto_msgTypes[452]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30370,7 +30559,7 @@ func (x *DeleteObjectUserRequest) String() string {
 func (*DeleteObjectUserRequest) ProtoMessage() {}
 
 func (x *DeleteObjectUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[451]
+	mi := &file_controller_proto_msgTypes[452]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30383,7 +30572,7 @@ func (x *DeleteObjectUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteObjectUserRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{451}
+	return file_controller_proto_rawDescGZIP(), []int{452}
 }
 
 func (x *DeleteObjectUserRequest) GetName() string {
@@ -30409,7 +30598,7 @@ type DeleteObjectUserResponse struct {
 
 func (x *DeleteObjectUserResponse) Reset() {
 	*x = DeleteObjectUserResponse{}
-	mi := &file_controller_proto_msgTypes[452]
+	mi := &file_controller_proto_msgTypes[453]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30421,7 +30610,7 @@ func (x *DeleteObjectUserResponse) String() string {
 func (*DeleteObjectUserResponse) ProtoMessage() {}
 
 func (x *DeleteObjectUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[452]
+	mi := &file_controller_proto_msgTypes[453]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30434,7 +30623,7 @@ func (x *DeleteObjectUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectUserResponse.ProtoReflect.Descriptor instead.
 func (*DeleteObjectUserResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{452}
+	return file_controller_proto_rawDescGZIP(), []int{453}
 }
 
 func (x *DeleteObjectUserResponse) GetSuccess() bool {
@@ -30471,7 +30660,7 @@ type CertificateInfo struct {
 
 func (x *CertificateInfo) Reset() {
 	*x = CertificateInfo{}
-	mi := &file_controller_proto_msgTypes[453]
+	mi := &file_controller_proto_msgTypes[454]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30483,7 +30672,7 @@ func (x *CertificateInfo) String() string {
 func (*CertificateInfo) ProtoMessage() {}
 
 func (x *CertificateInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[453]
+	mi := &file_controller_proto_msgTypes[454]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30496,7 +30685,7 @@ func (x *CertificateInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificateInfo.ProtoReflect.Descriptor instead.
 func (*CertificateInfo) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{453}
+	return file_controller_proto_rawDescGZIP(), []int{454}
 }
 
 func (x *CertificateInfo) GetSerialHex() string {
@@ -30601,7 +30790,7 @@ type SignNodeCsrRequest struct {
 
 func (x *SignNodeCsrRequest) Reset() {
 	*x = SignNodeCsrRequest{}
-	mi := &file_controller_proto_msgTypes[454]
+	mi := &file_controller_proto_msgTypes[455]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30613,7 +30802,7 @@ func (x *SignNodeCsrRequest) String() string {
 func (*SignNodeCsrRequest) ProtoMessage() {}
 
 func (x *SignNodeCsrRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[454]
+	mi := &file_controller_proto_msgTypes[455]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30626,7 +30815,7 @@ func (x *SignNodeCsrRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignNodeCsrRequest.ProtoReflect.Descriptor instead.
 func (*SignNodeCsrRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{454}
+	return file_controller_proto_rawDescGZIP(), []int{455}
 }
 
 func (x *SignNodeCsrRequest) GetNodeId() string {
@@ -30657,7 +30846,7 @@ type SignNodeCsrResponse struct {
 
 func (x *SignNodeCsrResponse) Reset() {
 	*x = SignNodeCsrResponse{}
-	mi := &file_controller_proto_msgTypes[455]
+	mi := &file_controller_proto_msgTypes[456]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30669,7 +30858,7 @@ func (x *SignNodeCsrResponse) String() string {
 func (*SignNodeCsrResponse) ProtoMessage() {}
 
 func (x *SignNodeCsrResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[455]
+	mi := &file_controller_proto_msgTypes[456]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30682,7 +30871,7 @@ func (x *SignNodeCsrResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignNodeCsrResponse.ProtoReflect.Descriptor instead.
 func (*SignNodeCsrResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{455}
+	return file_controller_proto_rawDescGZIP(), []int{456}
 }
 
 func (x *SignNodeCsrResponse) GetSuccess() bool {
@@ -30731,7 +30920,7 @@ type RotateNodeCertsRequest struct {
 
 func (x *RotateNodeCertsRequest) Reset() {
 	*x = RotateNodeCertsRequest{}
-	mi := &file_controller_proto_msgTypes[456]
+	mi := &file_controller_proto_msgTypes[457]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30743,7 +30932,7 @@ func (x *RotateNodeCertsRequest) String() string {
 func (*RotateNodeCertsRequest) ProtoMessage() {}
 
 func (x *RotateNodeCertsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[456]
+	mi := &file_controller_proto_msgTypes[457]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30756,7 +30945,7 @@ func (x *RotateNodeCertsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateNodeCertsRequest.ProtoReflect.Descriptor instead.
 func (*RotateNodeCertsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{456}
+	return file_controller_proto_rawDescGZIP(), []int{457}
 }
 
 func (x *RotateNodeCertsRequest) GetNodeId() string {
@@ -30785,7 +30974,7 @@ type NodeCertRotationResult struct {
 
 func (x *NodeCertRotationResult) Reset() {
 	*x = NodeCertRotationResult{}
-	mi := &file_controller_proto_msgTypes[457]
+	mi := &file_controller_proto_msgTypes[458]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30797,7 +30986,7 @@ func (x *NodeCertRotationResult) String() string {
 func (*NodeCertRotationResult) ProtoMessage() {}
 
 func (x *NodeCertRotationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[457]
+	mi := &file_controller_proto_msgTypes[458]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30810,7 +30999,7 @@ func (x *NodeCertRotationResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeCertRotationResult.ProtoReflect.Descriptor instead.
 func (*NodeCertRotationResult) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{457}
+	return file_controller_proto_rawDescGZIP(), []int{458}
 }
 
 func (x *NodeCertRotationResult) GetNodeId() string {
@@ -30852,7 +31041,7 @@ type RotateNodeCertsResponse struct {
 
 func (x *RotateNodeCertsResponse) Reset() {
 	*x = RotateNodeCertsResponse{}
-	mi := &file_controller_proto_msgTypes[458]
+	mi := &file_controller_proto_msgTypes[459]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30864,7 +31053,7 @@ func (x *RotateNodeCertsResponse) String() string {
 func (*RotateNodeCertsResponse) ProtoMessage() {}
 
 func (x *RotateNodeCertsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[458]
+	mi := &file_controller_proto_msgTypes[459]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30877,7 +31066,7 @@ func (x *RotateNodeCertsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateNodeCertsResponse.ProtoReflect.Descriptor instead.
 func (*RotateNodeCertsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{458}
+	return file_controller_proto_rawDescGZIP(), []int{459}
 }
 
 func (x *RotateNodeCertsResponse) GetSuccess() bool {
@@ -30915,7 +31104,7 @@ type ListCertificatesRequest struct {
 
 func (x *ListCertificatesRequest) Reset() {
 	*x = ListCertificatesRequest{}
-	mi := &file_controller_proto_msgTypes[459]
+	mi := &file_controller_proto_msgTypes[460]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30927,7 +31116,7 @@ func (x *ListCertificatesRequest) String() string {
 func (*ListCertificatesRequest) ProtoMessage() {}
 
 func (x *ListCertificatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[459]
+	mi := &file_controller_proto_msgTypes[460]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30940,7 +31129,7 @@ func (x *ListCertificatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCertificatesRequest.ProtoReflect.Descriptor instead.
 func (*ListCertificatesRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{459}
+	return file_controller_proto_rawDescGZIP(), []int{460}
 }
 
 func (x *ListCertificatesRequest) GetStatus() CertificateStatus {
@@ -30973,7 +31162,7 @@ type ListCertificatesResponse struct {
 
 func (x *ListCertificatesResponse) Reset() {
 	*x = ListCertificatesResponse{}
-	mi := &file_controller_proto_msgTypes[460]
+	mi := &file_controller_proto_msgTypes[461]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30985,7 +31174,7 @@ func (x *ListCertificatesResponse) String() string {
 func (*ListCertificatesResponse) ProtoMessage() {}
 
 func (x *ListCertificatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[460]
+	mi := &file_controller_proto_msgTypes[461]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30998,7 +31187,7 @@ func (x *ListCertificatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCertificatesResponse.ProtoReflect.Descriptor instead.
 func (*ListCertificatesResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{460}
+	return file_controller_proto_rawDescGZIP(), []int{461}
 }
 
 func (x *ListCertificatesResponse) GetCertificates() []*CertificateInfo {
@@ -31022,7 +31211,7 @@ type RevokeCertificateRequest struct {
 
 func (x *RevokeCertificateRequest) Reset() {
 	*x = RevokeCertificateRequest{}
-	mi := &file_controller_proto_msgTypes[461]
+	mi := &file_controller_proto_msgTypes[462]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31034,7 +31223,7 @@ func (x *RevokeCertificateRequest) String() string {
 func (*RevokeCertificateRequest) ProtoMessage() {}
 
 func (x *RevokeCertificateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[461]
+	mi := &file_controller_proto_msgTypes[462]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31047,7 +31236,7 @@ func (x *RevokeCertificateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeCertificateRequest.ProtoReflect.Descriptor instead.
 func (*RevokeCertificateRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{461}
+	return file_controller_proto_rawDescGZIP(), []int{462}
 }
 
 func (x *RevokeCertificateRequest) GetSerialHex() string {
@@ -31091,7 +31280,7 @@ type RevokeCertificateResponse struct {
 
 func (x *RevokeCertificateResponse) Reset() {
 	*x = RevokeCertificateResponse{}
-	mi := &file_controller_proto_msgTypes[462]
+	mi := &file_controller_proto_msgTypes[463]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31103,7 +31292,7 @@ func (x *RevokeCertificateResponse) String() string {
 func (*RevokeCertificateResponse) ProtoMessage() {}
 
 func (x *RevokeCertificateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[462]
+	mi := &file_controller_proto_msgTypes[463]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31116,7 +31305,7 @@ func (x *RevokeCertificateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeCertificateResponse.ProtoReflect.Descriptor instead.
 func (*RevokeCertificateResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{462}
+	return file_controller_proto_rawDescGZIP(), []int{463}
 }
 
 func (x *RevokeCertificateResponse) GetSuccess() bool {
@@ -31155,7 +31344,7 @@ type GetCrlRequest struct {
 
 func (x *GetCrlRequest) Reset() {
 	*x = GetCrlRequest{}
-	mi := &file_controller_proto_msgTypes[463]
+	mi := &file_controller_proto_msgTypes[464]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31167,7 +31356,7 @@ func (x *GetCrlRequest) String() string {
 func (*GetCrlRequest) ProtoMessage() {}
 
 func (x *GetCrlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[463]
+	mi := &file_controller_proto_msgTypes[464]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31180,7 +31369,7 @@ func (x *GetCrlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCrlRequest.ProtoReflect.Descriptor instead.
 func (*GetCrlRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{463}
+	return file_controller_proto_rawDescGZIP(), []int{464}
 }
 
 type GetCrlResponse struct {
@@ -31203,7 +31392,7 @@ type GetCrlResponse struct {
 
 func (x *GetCrlResponse) Reset() {
 	*x = GetCrlResponse{}
-	mi := &file_controller_proto_msgTypes[464]
+	mi := &file_controller_proto_msgTypes[465]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31215,7 +31404,7 @@ func (x *GetCrlResponse) String() string {
 func (*GetCrlResponse) ProtoMessage() {}
 
 func (x *GetCrlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[464]
+	mi := &file_controller_proto_msgTypes[465]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31228,7 +31417,7 @@ func (x *GetCrlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCrlResponse.ProtoReflect.Descriptor instead.
 func (*GetCrlResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{464}
+	return file_controller_proto_rawDescGZIP(), []int{465}
 }
 
 func (x *GetCrlResponse) GetSuccess() bool {
@@ -31302,7 +31491,7 @@ type GetPkiStatusRequest struct {
 
 func (x *GetPkiStatusRequest) Reset() {
 	*x = GetPkiStatusRequest{}
-	mi := &file_controller_proto_msgTypes[465]
+	mi := &file_controller_proto_msgTypes[466]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31314,7 +31503,7 @@ func (x *GetPkiStatusRequest) String() string {
 func (*GetPkiStatusRequest) ProtoMessage() {}
 
 func (x *GetPkiStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[465]
+	mi := &file_controller_proto_msgTypes[466]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31327,7 +31516,7 @@ func (x *GetPkiStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPkiStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetPkiStatusRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{465}
+	return file_controller_proto_rawDescGZIP(), []int{466}
 }
 
 type GetPkiStatusResponse struct {
@@ -31360,7 +31549,7 @@ type GetPkiStatusResponse struct {
 
 func (x *GetPkiStatusResponse) Reset() {
 	*x = GetPkiStatusResponse{}
-	mi := &file_controller_proto_msgTypes[466]
+	mi := &file_controller_proto_msgTypes[467]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31372,7 +31561,7 @@ func (x *GetPkiStatusResponse) String() string {
 func (*GetPkiStatusResponse) ProtoMessage() {}
 
 func (x *GetPkiStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[466]
+	mi := &file_controller_proto_msgTypes[467]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31385,7 +31574,7 @@ func (x *GetPkiStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPkiStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetPkiStatusResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{466}
+	return file_controller_proto_rawDescGZIP(), []int{467}
 }
 
 func (x *GetPkiStatusResponse) GetActiveCount() int32 {
@@ -31520,7 +31709,7 @@ type CiliumConfig struct {
 
 func (x *CiliumConfig) Reset() {
 	*x = CiliumConfig{}
-	mi := &file_controller_proto_msgTypes[467]
+	mi := &file_controller_proto_msgTypes[468]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31532,7 +31721,7 @@ func (x *CiliumConfig) String() string {
 func (*CiliumConfig) ProtoMessage() {}
 
 func (x *CiliumConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[467]
+	mi := &file_controller_proto_msgTypes[468]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31545,7 +31734,7 @@ func (x *CiliumConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CiliumConfig.ProtoReflect.Descriptor instead.
 func (*CiliumConfig) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{467}
+	return file_controller_proto_rawDescGZIP(), []int{468}
 }
 
 func (x *CiliumConfig) GetMode() string {
@@ -31597,7 +31786,7 @@ type KubernetesNodeSpec struct {
 
 func (x *KubernetesNodeSpec) Reset() {
 	*x = KubernetesNodeSpec{}
-	mi := &file_controller_proto_msgTypes[468]
+	mi := &file_controller_proto_msgTypes[469]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31609,7 +31798,7 @@ func (x *KubernetesNodeSpec) String() string {
 func (*KubernetesNodeSpec) ProtoMessage() {}
 
 func (x *KubernetesNodeSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[468]
+	mi := &file_controller_proto_msgTypes[469]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31622,7 +31811,7 @@ func (x *KubernetesNodeSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesNodeSpec.ProtoReflect.Descriptor instead.
 func (*KubernetesNodeSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{468}
+	return file_controller_proto_rawDescGZIP(), []int{469}
 }
 
 func (x *KubernetesNodeSpec) GetNodeId() string {
@@ -31679,7 +31868,7 @@ type HighAvailabilityConfig struct {
 
 func (x *HighAvailabilityConfig) Reset() {
 	*x = HighAvailabilityConfig{}
-	mi := &file_controller_proto_msgTypes[469]
+	mi := &file_controller_proto_msgTypes[470]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31691,7 +31880,7 @@ func (x *HighAvailabilityConfig) String() string {
 func (*HighAvailabilityConfig) ProtoMessage() {}
 
 func (x *HighAvailabilityConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[469]
+	mi := &file_controller_proto_msgTypes[470]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31704,7 +31893,7 @@ func (x *HighAvailabilityConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HighAvailabilityConfig.ProtoReflect.Descriptor instead.
 func (*HighAvailabilityConfig) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{469}
+	return file_controller_proto_rawDescGZIP(), []int{470}
 }
 
 func (x *HighAvailabilityConfig) GetEnabled() bool {
@@ -31757,7 +31946,7 @@ type KubernetesHostVolume struct {
 
 func (x *KubernetesHostVolume) Reset() {
 	*x = KubernetesHostVolume{}
-	mi := &file_controller_proto_msgTypes[470]
+	mi := &file_controller_proto_msgTypes[471]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31769,7 +31958,7 @@ func (x *KubernetesHostVolume) String() string {
 func (*KubernetesHostVolume) ProtoMessage() {}
 
 func (x *KubernetesHostVolume) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[470]
+	mi := &file_controller_proto_msgTypes[471]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31782,7 +31971,7 @@ func (x *KubernetesHostVolume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesHostVolume.ProtoReflect.Descriptor instead.
 func (*KubernetesHostVolume) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{470}
+	return file_controller_proto_rawDescGZIP(), []int{471}
 }
 
 func (x *KubernetesHostVolume) GetName() string {
@@ -31861,7 +32050,7 @@ type KubernetesLocalProvisioner struct {
 
 func (x *KubernetesLocalProvisioner) Reset() {
 	*x = KubernetesLocalProvisioner{}
-	mi := &file_controller_proto_msgTypes[471]
+	mi := &file_controller_proto_msgTypes[472]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31873,7 +32062,7 @@ func (x *KubernetesLocalProvisioner) String() string {
 func (*KubernetesLocalProvisioner) ProtoMessage() {}
 
 func (x *KubernetesLocalProvisioner) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[471]
+	mi := &file_controller_proto_msgTypes[472]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31886,7 +32075,7 @@ func (x *KubernetesLocalProvisioner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesLocalProvisioner.ProtoReflect.Descriptor instead.
 func (*KubernetesLocalProvisioner) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{471}
+	return file_controller_proto_rawDescGZIP(), []int{472}
 }
 
 func (x *KubernetesLocalProvisioner) GetEnabled() bool {
@@ -31960,7 +32149,7 @@ type KubernetesClusterSpec struct {
 
 func (x *KubernetesClusterSpec) Reset() {
 	*x = KubernetesClusterSpec{}
-	mi := &file_controller_proto_msgTypes[472]
+	mi := &file_controller_proto_msgTypes[473]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31972,7 +32161,7 @@ func (x *KubernetesClusterSpec) String() string {
 func (*KubernetesClusterSpec) ProtoMessage() {}
 
 func (x *KubernetesClusterSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[472]
+	mi := &file_controller_proto_msgTypes[473]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31985,7 +32174,7 @@ func (x *KubernetesClusterSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesClusterSpec.ProtoReflect.Descriptor instead.
 func (*KubernetesClusterSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{472}
+	return file_controller_proto_rawDescGZIP(), []int{473}
 }
 
 func (x *KubernetesClusterSpec) GetClusterCidr() string {
@@ -32135,7 +32324,7 @@ type KubernetesOidc struct {
 
 func (x *KubernetesOidc) Reset() {
 	*x = KubernetesOidc{}
-	mi := &file_controller_proto_msgTypes[473]
+	mi := &file_controller_proto_msgTypes[474]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32147,7 +32336,7 @@ func (x *KubernetesOidc) String() string {
 func (*KubernetesOidc) ProtoMessage() {}
 
 func (x *KubernetesOidc) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[473]
+	mi := &file_controller_proto_msgTypes[474]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32160,7 +32349,7 @@ func (x *KubernetesOidc) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesOidc.ProtoReflect.Descriptor instead.
 func (*KubernetesOidc) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{473}
+	return file_controller_proto_rawDescGZIP(), []int{474}
 }
 
 func (x *KubernetesOidc) GetIssuerUrl() string {
@@ -32208,7 +32397,7 @@ type KubernetesCertPolicy struct {
 
 func (x *KubernetesCertPolicy) Reset() {
 	*x = KubernetesCertPolicy{}
-	mi := &file_controller_proto_msgTypes[474]
+	mi := &file_controller_proto_msgTypes[475]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32220,7 +32409,7 @@ func (x *KubernetesCertPolicy) String() string {
 func (*KubernetesCertPolicy) ProtoMessage() {}
 
 func (x *KubernetesCertPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[474]
+	mi := &file_controller_proto_msgTypes[475]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32233,7 +32422,7 @@ func (x *KubernetesCertPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesCertPolicy.ProtoReflect.Descriptor instead.
 func (*KubernetesCertPolicy) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{474}
+	return file_controller_proto_rawDescGZIP(), []int{475}
 }
 
 func (x *KubernetesCertPolicy) GetLeafValidityDays() int32 {
@@ -32265,7 +32454,7 @@ type KubernetesCephStorage struct {
 
 func (x *KubernetesCephStorage) Reset() {
 	*x = KubernetesCephStorage{}
-	mi := &file_controller_proto_msgTypes[475]
+	mi := &file_controller_proto_msgTypes[476]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32277,7 +32466,7 @@ func (x *KubernetesCephStorage) String() string {
 func (*KubernetesCephStorage) ProtoMessage() {}
 
 func (x *KubernetesCephStorage) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[475]
+	mi := &file_controller_proto_msgTypes[476]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32290,7 +32479,7 @@ func (x *KubernetesCephStorage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesCephStorage.ProtoReflect.Descriptor instead.
 func (*KubernetesCephStorage) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{475}
+	return file_controller_proto_rawDescGZIP(), []int{476}
 }
 
 func (x *KubernetesCephStorage) GetEnabled() bool {
@@ -32359,7 +32548,7 @@ type KubernetesClusterStatus struct {
 
 func (x *KubernetesClusterStatus) Reset() {
 	*x = KubernetesClusterStatus{}
-	mi := &file_controller_proto_msgTypes[476]
+	mi := &file_controller_proto_msgTypes[477]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32371,7 +32560,7 @@ func (x *KubernetesClusterStatus) String() string {
 func (*KubernetesClusterStatus) ProtoMessage() {}
 
 func (x *KubernetesClusterStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[476]
+	mi := &file_controller_proto_msgTypes[477]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32384,7 +32573,7 @@ func (x *KubernetesClusterStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesClusterStatus.ProtoReflect.Descriptor instead.
 func (*KubernetesClusterStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{476}
+	return file_controller_proto_rawDescGZIP(), []int{477}
 }
 
 func (x *KubernetesClusterStatus) GetPhase() string {
@@ -32448,7 +32637,7 @@ type KubernetesCluster struct {
 
 func (x *KubernetesCluster) Reset() {
 	*x = KubernetesCluster{}
-	mi := &file_controller_proto_msgTypes[477]
+	mi := &file_controller_proto_msgTypes[478]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32460,7 +32649,7 @@ func (x *KubernetesCluster) String() string {
 func (*KubernetesCluster) ProtoMessage() {}
 
 func (x *KubernetesCluster) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[477]
+	mi := &file_controller_proto_msgTypes[478]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32473,7 +32662,7 @@ func (x *KubernetesCluster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesCluster.ProtoReflect.Descriptor instead.
 func (*KubernetesCluster) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{477}
+	return file_controller_proto_rawDescGZIP(), []int{478}
 }
 
 func (x *KubernetesCluster) GetName() string {
@@ -32516,7 +32705,7 @@ type PlanKubernetesClusterRequest struct {
 
 func (x *PlanKubernetesClusterRequest) Reset() {
 	*x = PlanKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[478]
+	mi := &file_controller_proto_msgTypes[479]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32528,7 +32717,7 @@ func (x *PlanKubernetesClusterRequest) String() string {
 func (*PlanKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *PlanKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[478]
+	mi := &file_controller_proto_msgTypes[479]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32541,7 +32730,7 @@ func (x *PlanKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*PlanKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{478}
+	return file_controller_proto_rawDescGZIP(), []int{479}
 }
 
 func (x *PlanKubernetesClusterRequest) GetName() string {
@@ -32577,7 +32766,7 @@ type NodePlanResult struct {
 
 func (x *NodePlanResult) Reset() {
 	*x = NodePlanResult{}
-	mi := &file_controller_proto_msgTypes[479]
+	mi := &file_controller_proto_msgTypes[480]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32589,7 +32778,7 @@ func (x *NodePlanResult) String() string {
 func (*NodePlanResult) ProtoMessage() {}
 
 func (x *NodePlanResult) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[479]
+	mi := &file_controller_proto_msgTypes[480]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32602,7 +32791,7 @@ func (x *NodePlanResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodePlanResult.ProtoReflect.Descriptor instead.
 func (*NodePlanResult) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{479}
+	return file_controller_proto_rawDescGZIP(), []int{480}
 }
 
 func (x *NodePlanResult) GetNodeId() string {
@@ -32646,7 +32835,7 @@ type PlanKubernetesClusterResponse struct {
 
 func (x *PlanKubernetesClusterResponse) Reset() {
 	*x = PlanKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[480]
+	mi := &file_controller_proto_msgTypes[481]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32658,7 +32847,7 @@ func (x *PlanKubernetesClusterResponse) String() string {
 func (*PlanKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *PlanKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[480]
+	mi := &file_controller_proto_msgTypes[481]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32671,7 +32860,7 @@ func (x *PlanKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*PlanKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{480}
+	return file_controller_proto_rawDescGZIP(), []int{481}
 }
 
 func (x *PlanKubernetesClusterResponse) GetAction() string {
@@ -32720,7 +32909,7 @@ type CreateKubernetesClusterRequest struct {
 
 func (x *CreateKubernetesClusterRequest) Reset() {
 	*x = CreateKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[481]
+	mi := &file_controller_proto_msgTypes[482]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32732,7 +32921,7 @@ func (x *CreateKubernetesClusterRequest) String() string {
 func (*CreateKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *CreateKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[481]
+	mi := &file_controller_proto_msgTypes[482]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32745,7 +32934,7 @@ func (x *CreateKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreateKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{481}
+	return file_controller_proto_rawDescGZIP(), []int{482}
 }
 
 func (x *CreateKubernetesClusterRequest) GetName() string {
@@ -32778,7 +32967,7 @@ type CreateKubernetesClusterResponse struct {
 
 func (x *CreateKubernetesClusterResponse) Reset() {
 	*x = CreateKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[482]
+	mi := &file_controller_proto_msgTypes[483]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32790,7 +32979,7 @@ func (x *CreateKubernetesClusterResponse) String() string {
 func (*CreateKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *CreateKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[482]
+	mi := &file_controller_proto_msgTypes[483]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32803,7 +32992,7 @@ func (x *CreateKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*CreateKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{482}
+	return file_controller_proto_rawDescGZIP(), []int{483}
 }
 
 func (x *CreateKubernetesClusterResponse) GetCluster() *KubernetesCluster {
@@ -32827,7 +33016,7 @@ type UpdateKubernetesClusterRequest struct {
 
 func (x *UpdateKubernetesClusterRequest) Reset() {
 	*x = UpdateKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[483]
+	mi := &file_controller_proto_msgTypes[484]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32839,7 +33028,7 @@ func (x *UpdateKubernetesClusterRequest) String() string {
 func (*UpdateKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *UpdateKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[483]
+	mi := &file_controller_proto_msgTypes[484]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32852,7 +33041,7 @@ func (x *UpdateKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*UpdateKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{483}
+	return file_controller_proto_rawDescGZIP(), []int{484}
 }
 
 func (x *UpdateKubernetesClusterRequest) GetName() string {
@@ -32892,7 +33081,7 @@ type UpdateKubernetesClusterResponse struct {
 
 func (x *UpdateKubernetesClusterResponse) Reset() {
 	*x = UpdateKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[484]
+	mi := &file_controller_proto_msgTypes[485]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32904,7 +33093,7 @@ func (x *UpdateKubernetesClusterResponse) String() string {
 func (*UpdateKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *UpdateKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[484]
+	mi := &file_controller_proto_msgTypes[485]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32917,7 +33106,7 @@ func (x *UpdateKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*UpdateKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{484}
+	return file_controller_proto_rawDescGZIP(), []int{485}
 }
 
 func (x *UpdateKubernetesClusterResponse) GetCluster() *KubernetesCluster {
@@ -32936,7 +33125,7 @@ type GetKubernetesClusterRequest struct {
 
 func (x *GetKubernetesClusterRequest) Reset() {
 	*x = GetKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[485]
+	mi := &file_controller_proto_msgTypes[486]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32948,7 +33137,7 @@ func (x *GetKubernetesClusterRequest) String() string {
 func (*GetKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *GetKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[485]
+	mi := &file_controller_proto_msgTypes[486]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32961,7 +33150,7 @@ func (x *GetKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{485}
+	return file_controller_proto_rawDescGZIP(), []int{486}
 }
 
 func (x *GetKubernetesClusterRequest) GetName() string {
@@ -32980,7 +33169,7 @@ type GetKubernetesClusterResponse struct {
 
 func (x *GetKubernetesClusterResponse) Reset() {
 	*x = GetKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[486]
+	mi := &file_controller_proto_msgTypes[487]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32992,7 +33181,7 @@ func (x *GetKubernetesClusterResponse) String() string {
 func (*GetKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *GetKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[486]
+	mi := &file_controller_proto_msgTypes[487]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33005,7 +33194,7 @@ func (x *GetKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*GetKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{486}
+	return file_controller_proto_rawDescGZIP(), []int{487}
 }
 
 func (x *GetKubernetesClusterResponse) GetCluster() *KubernetesCluster {
@@ -33023,7 +33212,7 @@ type ListKubernetesClustersRequest struct {
 
 func (x *ListKubernetesClustersRequest) Reset() {
 	*x = ListKubernetesClustersRequest{}
-	mi := &file_controller_proto_msgTypes[487]
+	mi := &file_controller_proto_msgTypes[488]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33035,7 +33224,7 @@ func (x *ListKubernetesClustersRequest) String() string {
 func (*ListKubernetesClustersRequest) ProtoMessage() {}
 
 func (x *ListKubernetesClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[487]
+	mi := &file_controller_proto_msgTypes[488]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33048,7 +33237,7 @@ func (x *ListKubernetesClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListKubernetesClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListKubernetesClustersRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{487}
+	return file_controller_proto_rawDescGZIP(), []int{488}
 }
 
 type ListKubernetesClustersResponse struct {
@@ -33060,7 +33249,7 @@ type ListKubernetesClustersResponse struct {
 
 func (x *ListKubernetesClustersResponse) Reset() {
 	*x = ListKubernetesClustersResponse{}
-	mi := &file_controller_proto_msgTypes[488]
+	mi := &file_controller_proto_msgTypes[489]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33072,7 +33261,7 @@ func (x *ListKubernetesClustersResponse) String() string {
 func (*ListKubernetesClustersResponse) ProtoMessage() {}
 
 func (x *ListKubernetesClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[488]
+	mi := &file_controller_proto_msgTypes[489]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33085,7 +33274,7 @@ func (x *ListKubernetesClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListKubernetesClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListKubernetesClustersResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{488}
+	return file_controller_proto_rawDescGZIP(), []int{489}
 }
 
 func (x *ListKubernetesClustersResponse) GetClusters() []*KubernetesCluster {
@@ -33106,7 +33295,7 @@ type DeleteKubernetesClusterRequest struct {
 
 func (x *DeleteKubernetesClusterRequest) Reset() {
 	*x = DeleteKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[489]
+	mi := &file_controller_proto_msgTypes[490]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33118,7 +33307,7 @@ func (x *DeleteKubernetesClusterRequest) String() string {
 func (*DeleteKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *DeleteKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[489]
+	mi := &file_controller_proto_msgTypes[490]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33131,7 +33320,7 @@ func (x *DeleteKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{489}
+	return file_controller_proto_rawDescGZIP(), []int{490}
 }
 
 func (x *DeleteKubernetesClusterRequest) GetName() string {
@@ -33164,7 +33353,7 @@ type DeleteKubernetesClusterResponse struct {
 
 func (x *DeleteKubernetesClusterResponse) Reset() {
 	*x = DeleteKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[490]
+	mi := &file_controller_proto_msgTypes[491]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33176,7 +33365,7 @@ func (x *DeleteKubernetesClusterResponse) String() string {
 func (*DeleteKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *DeleteKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[490]
+	mi := &file_controller_proto_msgTypes[491]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33189,7 +33378,7 @@ func (x *DeleteKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{490}
+	return file_controller_proto_rawDescGZIP(), []int{491}
 }
 
 func (x *DeleteKubernetesClusterResponse) GetMessage() string {
@@ -33211,7 +33400,7 @@ type ScaleKubernetesClusterRequest struct {
 
 func (x *ScaleKubernetesClusterRequest) Reset() {
 	*x = ScaleKubernetesClusterRequest{}
-	mi := &file_controller_proto_msgTypes[491]
+	mi := &file_controller_proto_msgTypes[492]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33223,7 +33412,7 @@ func (x *ScaleKubernetesClusterRequest) String() string {
 func (*ScaleKubernetesClusterRequest) ProtoMessage() {}
 
 func (x *ScaleKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[491]
+	mi := &file_controller_proto_msgTypes[492]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33236,7 +33425,7 @@ func (x *ScaleKubernetesClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScaleKubernetesClusterRequest.ProtoReflect.Descriptor instead.
 func (*ScaleKubernetesClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{491}
+	return file_controller_proto_rawDescGZIP(), []int{492}
 }
 
 func (x *ScaleKubernetesClusterRequest) GetName() string {
@@ -33276,7 +33465,7 @@ type ScaleKubernetesClusterResponse struct {
 
 func (x *ScaleKubernetesClusterResponse) Reset() {
 	*x = ScaleKubernetesClusterResponse{}
-	mi := &file_controller_proto_msgTypes[492]
+	mi := &file_controller_proto_msgTypes[493]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33288,7 +33477,7 @@ func (x *ScaleKubernetesClusterResponse) String() string {
 func (*ScaleKubernetesClusterResponse) ProtoMessage() {}
 
 func (x *ScaleKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[492]
+	mi := &file_controller_proto_msgTypes[493]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33301,7 +33490,7 @@ func (x *ScaleKubernetesClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScaleKubernetesClusterResponse.ProtoReflect.Descriptor instead.
 func (*ScaleKubernetesClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{492}
+	return file_controller_proto_rawDescGZIP(), []int{493}
 }
 
 func (x *ScaleKubernetesClusterResponse) GetCluster() *KubernetesCluster {
@@ -33320,7 +33509,7 @@ type GetKubernetesClusterHealthRequest struct {
 
 func (x *GetKubernetesClusterHealthRequest) Reset() {
 	*x = GetKubernetesClusterHealthRequest{}
-	mi := &file_controller_proto_msgTypes[493]
+	mi := &file_controller_proto_msgTypes[494]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33332,7 +33521,7 @@ func (x *GetKubernetesClusterHealthRequest) String() string {
 func (*GetKubernetesClusterHealthRequest) ProtoMessage() {}
 
 func (x *GetKubernetesClusterHealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[493]
+	mi := &file_controller_proto_msgTypes[494]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33345,7 +33534,7 @@ func (x *GetKubernetesClusterHealthRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetKubernetesClusterHealthRequest.ProtoReflect.Descriptor instead.
 func (*GetKubernetesClusterHealthRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{493}
+	return file_controller_proto_rawDescGZIP(), []int{494}
 }
 
 func (x *GetKubernetesClusterHealthRequest) GetName() string {
@@ -33368,7 +33557,7 @@ type NodeHealth struct {
 
 func (x *NodeHealth) Reset() {
 	*x = NodeHealth{}
-	mi := &file_controller_proto_msgTypes[494]
+	mi := &file_controller_proto_msgTypes[495]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33380,7 +33569,7 @@ func (x *NodeHealth) String() string {
 func (*NodeHealth) ProtoMessage() {}
 
 func (x *NodeHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[494]
+	mi := &file_controller_proto_msgTypes[495]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33393,7 +33582,7 @@ func (x *NodeHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeHealth.ProtoReflect.Descriptor instead.
 func (*NodeHealth) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{494}
+	return file_controller_proto_rawDescGZIP(), []int{495}
 }
 
 func (x *NodeHealth) GetNodeId() string {
@@ -33448,7 +33637,7 @@ type GetKubernetesClusterHealthResponse struct {
 
 func (x *GetKubernetesClusterHealthResponse) Reset() {
 	*x = GetKubernetesClusterHealthResponse{}
-	mi := &file_controller_proto_msgTypes[495]
+	mi := &file_controller_proto_msgTypes[496]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33460,7 +33649,7 @@ func (x *GetKubernetesClusterHealthResponse) String() string {
 func (*GetKubernetesClusterHealthResponse) ProtoMessage() {}
 
 func (x *GetKubernetesClusterHealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[495]
+	mi := &file_controller_proto_msgTypes[496]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33473,7 +33662,7 @@ func (x *GetKubernetesClusterHealthResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetKubernetesClusterHealthResponse.ProtoReflect.Descriptor instead.
 func (*GetKubernetesClusterHealthResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{495}
+	return file_controller_proto_rawDescGZIP(), []int{496}
 }
 
 func (x *GetKubernetesClusterHealthResponse) GetOverallHealth() string {
@@ -33548,7 +33737,7 @@ type GetKubernetesCertificatesRequest struct {
 
 func (x *GetKubernetesCertificatesRequest) Reset() {
 	*x = GetKubernetesCertificatesRequest{}
-	mi := &file_controller_proto_msgTypes[496]
+	mi := &file_controller_proto_msgTypes[497]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33560,7 +33749,7 @@ func (x *GetKubernetesCertificatesRequest) String() string {
 func (*GetKubernetesCertificatesRequest) ProtoMessage() {}
 
 func (x *GetKubernetesCertificatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[496]
+	mi := &file_controller_proto_msgTypes[497]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33573,7 +33762,7 @@ func (x *GetKubernetesCertificatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetKubernetesCertificatesRequest.ProtoReflect.Descriptor instead.
 func (*GetKubernetesCertificatesRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{496}
+	return file_controller_proto_rawDescGZIP(), []int{497}
 }
 
 func (x *GetKubernetesCertificatesRequest) GetName() string {
@@ -33605,7 +33794,7 @@ type GetKubernetesCertificatesResponse struct {
 
 func (x *GetKubernetesCertificatesResponse) Reset() {
 	*x = GetKubernetesCertificatesResponse{}
-	mi := &file_controller_proto_msgTypes[497]
+	mi := &file_controller_proto_msgTypes[498]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33617,7 +33806,7 @@ func (x *GetKubernetesCertificatesResponse) String() string {
 func (*GetKubernetesCertificatesResponse) ProtoMessage() {}
 
 func (x *GetKubernetesCertificatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[497]
+	mi := &file_controller_proto_msgTypes[498]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33630,7 +33819,7 @@ func (x *GetKubernetesCertificatesResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetKubernetesCertificatesResponse.ProtoReflect.Descriptor instead.
 func (*GetKubernetesCertificatesResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{497}
+	return file_controller_proto_rawDescGZIP(), []int{498}
 }
 
 func (x *GetKubernetesCertificatesResponse) GetLeafNotAfter() string {
@@ -33708,7 +33897,7 @@ type RotateKubernetesCertificatesRequest struct {
 
 func (x *RotateKubernetesCertificatesRequest) Reset() {
 	*x = RotateKubernetesCertificatesRequest{}
-	mi := &file_controller_proto_msgTypes[498]
+	mi := &file_controller_proto_msgTypes[499]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33720,7 +33909,7 @@ func (x *RotateKubernetesCertificatesRequest) String() string {
 func (*RotateKubernetesCertificatesRequest) ProtoMessage() {}
 
 func (x *RotateKubernetesCertificatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[498]
+	mi := &file_controller_proto_msgTypes[499]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33733,7 +33922,7 @@ func (x *RotateKubernetesCertificatesRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use RotateKubernetesCertificatesRequest.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesCertificatesRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{498}
+	return file_controller_proto_rawDescGZIP(), []int{499}
 }
 
 func (x *RotateKubernetesCertificatesRequest) GetName() string {
@@ -33767,7 +33956,7 @@ type RotateKubernetesCertificatesResponse struct {
 
 func (x *RotateKubernetesCertificatesResponse) Reset() {
 	*x = RotateKubernetesCertificatesResponse{}
-	mi := &file_controller_proto_msgTypes[499]
+	mi := &file_controller_proto_msgTypes[500]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33779,7 +33968,7 @@ func (x *RotateKubernetesCertificatesResponse) String() string {
 func (*RotateKubernetesCertificatesResponse) ProtoMessage() {}
 
 func (x *RotateKubernetesCertificatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[499]
+	mi := &file_controller_proto_msgTypes[500]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33792,7 +33981,7 @@ func (x *RotateKubernetesCertificatesResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use RotateKubernetesCertificatesResponse.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesCertificatesResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{499}
+	return file_controller_proto_rawDescGZIP(), []int{500}
 }
 
 func (x *RotateKubernetesCertificatesResponse) GetMessage() string {
@@ -33817,7 +34006,7 @@ type RotateKubernetesCaRequest struct {
 
 func (x *RotateKubernetesCaRequest) Reset() {
 	*x = RotateKubernetesCaRequest{}
-	mi := &file_controller_proto_msgTypes[500]
+	mi := &file_controller_proto_msgTypes[501]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33829,7 +34018,7 @@ func (x *RotateKubernetesCaRequest) String() string {
 func (*RotateKubernetesCaRequest) ProtoMessage() {}
 
 func (x *RotateKubernetesCaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[500]
+	mi := &file_controller_proto_msgTypes[501]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33842,7 +34031,7 @@ func (x *RotateKubernetesCaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateKubernetesCaRequest.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesCaRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{500}
+	return file_controller_proto_rawDescGZIP(), []int{501}
 }
 
 func (x *RotateKubernetesCaRequest) GetName() string {
@@ -33890,7 +34079,7 @@ type RotateKubernetesCaResponse struct {
 
 func (x *RotateKubernetesCaResponse) Reset() {
 	*x = RotateKubernetesCaResponse{}
-	mi := &file_controller_proto_msgTypes[501]
+	mi := &file_controller_proto_msgTypes[502]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33902,7 +34091,7 @@ func (x *RotateKubernetesCaResponse) String() string {
 func (*RotateKubernetesCaResponse) ProtoMessage() {}
 
 func (x *RotateKubernetesCaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[501]
+	mi := &file_controller_proto_msgTypes[502]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33915,7 +34104,7 @@ func (x *RotateKubernetesCaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateKubernetesCaResponse.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesCaResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{501}
+	return file_controller_proto_rawDescGZIP(), []int{502}
 }
 
 func (x *RotateKubernetesCaResponse) GetMessage() string {
@@ -33935,7 +34124,7 @@ type RotateKubernetesEncryptionRequest struct {
 
 func (x *RotateKubernetesEncryptionRequest) Reset() {
 	*x = RotateKubernetesEncryptionRequest{}
-	mi := &file_controller_proto_msgTypes[502]
+	mi := &file_controller_proto_msgTypes[503]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33947,7 +34136,7 @@ func (x *RotateKubernetesEncryptionRequest) String() string {
 func (*RotateKubernetesEncryptionRequest) ProtoMessage() {}
 
 func (x *RotateKubernetesEncryptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[502]
+	mi := &file_controller_proto_msgTypes[503]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33960,7 +34149,7 @@ func (x *RotateKubernetesEncryptionRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RotateKubernetesEncryptionRequest.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesEncryptionRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{502}
+	return file_controller_proto_rawDescGZIP(), []int{503}
 }
 
 func (x *RotateKubernetesEncryptionRequest) GetName() string {
@@ -33986,7 +34175,7 @@ type RotateKubernetesEncryptionResponse struct {
 
 func (x *RotateKubernetesEncryptionResponse) Reset() {
 	*x = RotateKubernetesEncryptionResponse{}
-	mi := &file_controller_proto_msgTypes[503]
+	mi := &file_controller_proto_msgTypes[504]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33998,7 +34187,7 @@ func (x *RotateKubernetesEncryptionResponse) String() string {
 func (*RotateKubernetesEncryptionResponse) ProtoMessage() {}
 
 func (x *RotateKubernetesEncryptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[503]
+	mi := &file_controller_proto_msgTypes[504]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34011,7 +34200,7 @@ func (x *RotateKubernetesEncryptionResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use RotateKubernetesEncryptionResponse.ProtoReflect.Descriptor instead.
 func (*RotateKubernetesEncryptionResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{503}
+	return file_controller_proto_rawDescGZIP(), []int{504}
 }
 
 func (x *RotateKubernetesEncryptionResponse) GetMessage() string {
@@ -34036,7 +34225,7 @@ type KubernetesEtcdSnapshot struct {
 
 func (x *KubernetesEtcdSnapshot) Reset() {
 	*x = KubernetesEtcdSnapshot{}
-	mi := &file_controller_proto_msgTypes[504]
+	mi := &file_controller_proto_msgTypes[505]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34048,7 +34237,7 @@ func (x *KubernetesEtcdSnapshot) String() string {
 func (*KubernetesEtcdSnapshot) ProtoMessage() {}
 
 func (x *KubernetesEtcdSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[504]
+	mi := &file_controller_proto_msgTypes[505]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34061,7 +34250,7 @@ func (x *KubernetesEtcdSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesEtcdSnapshot.ProtoReflect.Descriptor instead.
 func (*KubernetesEtcdSnapshot) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{504}
+	return file_controller_proto_rawDescGZIP(), []int{505}
 }
 
 func (x *KubernetesEtcdSnapshot) GetId() string {
@@ -34123,7 +34312,7 @@ type CreateKubernetesBackupRequest struct {
 
 func (x *CreateKubernetesBackupRequest) Reset() {
 	*x = CreateKubernetesBackupRequest{}
-	mi := &file_controller_proto_msgTypes[505]
+	mi := &file_controller_proto_msgTypes[506]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34135,7 +34324,7 @@ func (x *CreateKubernetesBackupRequest) String() string {
 func (*CreateKubernetesBackupRequest) ProtoMessage() {}
 
 func (x *CreateKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[505]
+	mi := &file_controller_proto_msgTypes[506]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34148,7 +34337,7 @@ func (x *CreateKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateKubernetesBackupRequest.ProtoReflect.Descriptor instead.
 func (*CreateKubernetesBackupRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{505}
+	return file_controller_proto_rawDescGZIP(), []int{506}
 }
 
 func (x *CreateKubernetesBackupRequest) GetName() string {
@@ -34174,7 +34363,7 @@ type CreateKubernetesBackupResponse struct {
 
 func (x *CreateKubernetesBackupResponse) Reset() {
 	*x = CreateKubernetesBackupResponse{}
-	mi := &file_controller_proto_msgTypes[506]
+	mi := &file_controller_proto_msgTypes[507]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34186,7 +34375,7 @@ func (x *CreateKubernetesBackupResponse) String() string {
 func (*CreateKubernetesBackupResponse) ProtoMessage() {}
 
 func (x *CreateKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[506]
+	mi := &file_controller_proto_msgTypes[507]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34199,7 +34388,7 @@ func (x *CreateKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateKubernetesBackupResponse.ProtoReflect.Descriptor instead.
 func (*CreateKubernetesBackupResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{506}
+	return file_controller_proto_rawDescGZIP(), []int{507}
 }
 
 func (x *CreateKubernetesBackupResponse) GetSnapshot() *KubernetesEtcdSnapshot {
@@ -34218,7 +34407,7 @@ type ListKubernetesBackupsRequest struct {
 
 func (x *ListKubernetesBackupsRequest) Reset() {
 	*x = ListKubernetesBackupsRequest{}
-	mi := &file_controller_proto_msgTypes[507]
+	mi := &file_controller_proto_msgTypes[508]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34230,7 +34419,7 @@ func (x *ListKubernetesBackupsRequest) String() string {
 func (*ListKubernetesBackupsRequest) ProtoMessage() {}
 
 func (x *ListKubernetesBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[507]
+	mi := &file_controller_proto_msgTypes[508]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34243,7 +34432,7 @@ func (x *ListKubernetesBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListKubernetesBackupsRequest.ProtoReflect.Descriptor instead.
 func (*ListKubernetesBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{507}
+	return file_controller_proto_rawDescGZIP(), []int{508}
 }
 
 func (x *ListKubernetesBackupsRequest) GetName() string {
@@ -34262,7 +34451,7 @@ type ListKubernetesBackupsResponse struct {
 
 func (x *ListKubernetesBackupsResponse) Reset() {
 	*x = ListKubernetesBackupsResponse{}
-	mi := &file_controller_proto_msgTypes[508]
+	mi := &file_controller_proto_msgTypes[509]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34274,7 +34463,7 @@ func (x *ListKubernetesBackupsResponse) String() string {
 func (*ListKubernetesBackupsResponse) ProtoMessage() {}
 
 func (x *ListKubernetesBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[508]
+	mi := &file_controller_proto_msgTypes[509]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34287,7 +34476,7 @@ func (x *ListKubernetesBackupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListKubernetesBackupsResponse.ProtoReflect.Descriptor instead.
 func (*ListKubernetesBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{508}
+	return file_controller_proto_rawDescGZIP(), []int{509}
 }
 
 func (x *ListKubernetesBackupsResponse) GetSnapshots() []*KubernetesEtcdSnapshot {
@@ -34308,7 +34497,7 @@ type DeleteKubernetesBackupRequest struct {
 
 func (x *DeleteKubernetesBackupRequest) Reset() {
 	*x = DeleteKubernetesBackupRequest{}
-	mi := &file_controller_proto_msgTypes[509]
+	mi := &file_controller_proto_msgTypes[510]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34320,7 +34509,7 @@ func (x *DeleteKubernetesBackupRequest) String() string {
 func (*DeleteKubernetesBackupRequest) ProtoMessage() {}
 
 func (x *DeleteKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[509]
+	mi := &file_controller_proto_msgTypes[510]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34333,7 +34522,7 @@ func (x *DeleteKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteKubernetesBackupRequest.ProtoReflect.Descriptor instead.
 func (*DeleteKubernetesBackupRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{509}
+	return file_controller_proto_rawDescGZIP(), []int{510}
 }
 
 func (x *DeleteKubernetesBackupRequest) GetName() string {
@@ -34366,7 +34555,7 @@ type DeleteKubernetesBackupResponse struct {
 
 func (x *DeleteKubernetesBackupResponse) Reset() {
 	*x = DeleteKubernetesBackupResponse{}
-	mi := &file_controller_proto_msgTypes[510]
+	mi := &file_controller_proto_msgTypes[511]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34378,7 +34567,7 @@ func (x *DeleteKubernetesBackupResponse) String() string {
 func (*DeleteKubernetesBackupResponse) ProtoMessage() {}
 
 func (x *DeleteKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[510]
+	mi := &file_controller_proto_msgTypes[511]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34391,7 +34580,7 @@ func (x *DeleteKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteKubernetesBackupResponse.ProtoReflect.Descriptor instead.
 func (*DeleteKubernetesBackupResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{510}
+	return file_controller_proto_rawDescGZIP(), []int{511}
 }
 
 func (x *DeleteKubernetesBackupResponse) GetMessage() string {
@@ -34412,7 +34601,7 @@ type RestoreKubernetesBackupRequest struct {
 
 func (x *RestoreKubernetesBackupRequest) Reset() {
 	*x = RestoreKubernetesBackupRequest{}
-	mi := &file_controller_proto_msgTypes[511]
+	mi := &file_controller_proto_msgTypes[512]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34424,7 +34613,7 @@ func (x *RestoreKubernetesBackupRequest) String() string {
 func (*RestoreKubernetesBackupRequest) ProtoMessage() {}
 
 func (x *RestoreKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[511]
+	mi := &file_controller_proto_msgTypes[512]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34437,7 +34626,7 @@ func (x *RestoreKubernetesBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreKubernetesBackupRequest.ProtoReflect.Descriptor instead.
 func (*RestoreKubernetesBackupRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{511}
+	return file_controller_proto_rawDescGZIP(), []int{512}
 }
 
 func (x *RestoreKubernetesBackupRequest) GetName() string {
@@ -34471,7 +34660,7 @@ type RestoreKubernetesBackupResponse struct {
 
 func (x *RestoreKubernetesBackupResponse) Reset() {
 	*x = RestoreKubernetesBackupResponse{}
-	mi := &file_controller_proto_msgTypes[512]
+	mi := &file_controller_proto_msgTypes[513]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34483,7 +34672,7 @@ func (x *RestoreKubernetesBackupResponse) String() string {
 func (*RestoreKubernetesBackupResponse) ProtoMessage() {}
 
 func (x *RestoreKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[512]
+	mi := &file_controller_proto_msgTypes[513]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34496,7 +34685,7 @@ func (x *RestoreKubernetesBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreKubernetesBackupResponse.ProtoReflect.Descriptor instead.
 func (*RestoreKubernetesBackupResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{512}
+	return file_controller_proto_rawDescGZIP(), []int{513}
 }
 
 func (x *RestoreKubernetesBackupResponse) GetCluster() *KubernetesCluster {
@@ -34523,7 +34712,7 @@ type RollbackKubernetesUpgradeRequest struct {
 
 func (x *RollbackKubernetesUpgradeRequest) Reset() {
 	*x = RollbackKubernetesUpgradeRequest{}
-	mi := &file_controller_proto_msgTypes[513]
+	mi := &file_controller_proto_msgTypes[514]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34535,7 +34724,7 @@ func (x *RollbackKubernetesUpgradeRequest) String() string {
 func (*RollbackKubernetesUpgradeRequest) ProtoMessage() {}
 
 func (x *RollbackKubernetesUpgradeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[513]
+	mi := &file_controller_proto_msgTypes[514]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34548,7 +34737,7 @@ func (x *RollbackKubernetesUpgradeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackKubernetesUpgradeRequest.ProtoReflect.Descriptor instead.
 func (*RollbackKubernetesUpgradeRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{513}
+	return file_controller_proto_rawDescGZIP(), []int{514}
 }
 
 func (x *RollbackKubernetesUpgradeRequest) GetName() string {
@@ -34575,7 +34764,7 @@ type RollbackKubernetesUpgradeResponse struct {
 
 func (x *RollbackKubernetesUpgradeResponse) Reset() {
 	*x = RollbackKubernetesUpgradeResponse{}
-	mi := &file_controller_proto_msgTypes[514]
+	mi := &file_controller_proto_msgTypes[515]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34587,7 +34776,7 @@ func (x *RollbackKubernetesUpgradeResponse) String() string {
 func (*RollbackKubernetesUpgradeResponse) ProtoMessage() {}
 
 func (x *RollbackKubernetesUpgradeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[514]
+	mi := &file_controller_proto_msgTypes[515]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34600,7 +34789,7 @@ func (x *RollbackKubernetesUpgradeResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RollbackKubernetesUpgradeResponse.ProtoReflect.Descriptor instead.
 func (*RollbackKubernetesUpgradeResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{514}
+	return file_controller_proto_rawDescGZIP(), []int{515}
 }
 
 func (x *RollbackKubernetesUpgradeResponse) GetCluster() *KubernetesCluster {
@@ -34629,7 +34818,7 @@ type ReplaceKubernetesNodeRequest struct {
 
 func (x *ReplaceKubernetesNodeRequest) Reset() {
 	*x = ReplaceKubernetesNodeRequest{}
-	mi := &file_controller_proto_msgTypes[515]
+	mi := &file_controller_proto_msgTypes[516]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34641,7 +34830,7 @@ func (x *ReplaceKubernetesNodeRequest) String() string {
 func (*ReplaceKubernetesNodeRequest) ProtoMessage() {}
 
 func (x *ReplaceKubernetesNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[515]
+	mi := &file_controller_proto_msgTypes[516]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34654,7 +34843,7 @@ func (x *ReplaceKubernetesNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceKubernetesNodeRequest.ProtoReflect.Descriptor instead.
 func (*ReplaceKubernetesNodeRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{515}
+	return file_controller_proto_rawDescGZIP(), []int{516}
 }
 
 func (x *ReplaceKubernetesNodeRequest) GetName() string {
@@ -34694,7 +34883,7 @@ type ReplaceKubernetesNodeResponse struct {
 
 func (x *ReplaceKubernetesNodeResponse) Reset() {
 	*x = ReplaceKubernetesNodeResponse{}
-	mi := &file_controller_proto_msgTypes[516]
+	mi := &file_controller_proto_msgTypes[517]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34706,7 +34895,7 @@ func (x *ReplaceKubernetesNodeResponse) String() string {
 func (*ReplaceKubernetesNodeResponse) ProtoMessage() {}
 
 func (x *ReplaceKubernetesNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[516]
+	mi := &file_controller_proto_msgTypes[517]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34719,7 +34908,7 @@ func (x *ReplaceKubernetesNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceKubernetesNodeResponse.ProtoReflect.Descriptor instead.
 func (*ReplaceKubernetesNodeResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{516}
+	return file_controller_proto_rawDescGZIP(), []int{517}
 }
 
 func (x *ReplaceKubernetesNodeResponse) GetCluster() *KubernetesCluster {
@@ -34740,7 +34929,7 @@ type IngressCertStatus struct {
 
 func (x *IngressCertStatus) Reset() {
 	*x = IngressCertStatus{}
-	mi := &file_controller_proto_msgTypes[517]
+	mi := &file_controller_proto_msgTypes[518]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34752,7 +34941,7 @@ func (x *IngressCertStatus) String() string {
 func (*IngressCertStatus) ProtoMessage() {}
 
 func (x *IngressCertStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[517]
+	mi := &file_controller_proto_msgTypes[518]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34765,7 +34954,7 @@ func (x *IngressCertStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressCertStatus.ProtoReflect.Descriptor instead.
 func (*IngressCertStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{517}
+	return file_controller_proto_rawDescGZIP(), []int{518}
 }
 
 func (x *IngressCertStatus) GetHost() string {
@@ -34799,7 +34988,7 @@ type IngressUpstreamHealth struct {
 
 func (x *IngressUpstreamHealth) Reset() {
 	*x = IngressUpstreamHealth{}
-	mi := &file_controller_proto_msgTypes[518]
+	mi := &file_controller_proto_msgTypes[519]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34811,7 +35000,7 @@ func (x *IngressUpstreamHealth) String() string {
 func (*IngressUpstreamHealth) ProtoMessage() {}
 
 func (x *IngressUpstreamHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[518]
+	mi := &file_controller_proto_msgTypes[519]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34824,7 +35013,7 @@ func (x *IngressUpstreamHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressUpstreamHealth.ProtoReflect.Descriptor instead.
 func (*IngressUpstreamHealth) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{518}
+	return file_controller_proto_rawDescGZIP(), []int{519}
 }
 
 func (x *IngressUpstreamHealth) GetAddress() string {
@@ -34857,7 +35046,7 @@ type IngressNodeStatus struct {
 
 func (x *IngressNodeStatus) Reset() {
 	*x = IngressNodeStatus{}
-	mi := &file_controller_proto_msgTypes[519]
+	mi := &file_controller_proto_msgTypes[520]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34869,7 +35058,7 @@ func (x *IngressNodeStatus) String() string {
 func (*IngressNodeStatus) ProtoMessage() {}
 
 func (x *IngressNodeStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[519]
+	mi := &file_controller_proto_msgTypes[520]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34882,7 +35071,7 @@ func (x *IngressNodeStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressNodeStatus.ProtoReflect.Descriptor instead.
 func (*IngressNodeStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{519}
+	return file_controller_proto_rawDescGZIP(), []int{520}
 }
 
 func (x *IngressNodeStatus) GetNodeId() string {
@@ -34953,7 +35142,7 @@ type IngressGatewayStatus struct {
 
 func (x *IngressGatewayStatus) Reset() {
 	*x = IngressGatewayStatus{}
-	mi := &file_controller_proto_msgTypes[520]
+	mi := &file_controller_proto_msgTypes[521]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34965,7 +35154,7 @@ func (x *IngressGatewayStatus) String() string {
 func (*IngressGatewayStatus) ProtoMessage() {}
 
 func (x *IngressGatewayStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[520]
+	mi := &file_controller_proto_msgTypes[521]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34978,7 +35167,7 @@ func (x *IngressGatewayStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressGatewayStatus.ProtoReflect.Descriptor instead.
 func (*IngressGatewayStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{520}
+	return file_controller_proto_rawDescGZIP(), []int{521}
 }
 
 func (x *IngressGatewayStatus) GetObservedGeneration() int64 {
@@ -35023,7 +35212,7 @@ type IngressGateway struct {
 
 func (x *IngressGateway) Reset() {
 	*x = IngressGateway{}
-	mi := &file_controller_proto_msgTypes[521]
+	mi := &file_controller_proto_msgTypes[522]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35035,7 +35224,7 @@ func (x *IngressGateway) String() string {
 func (*IngressGateway) ProtoMessage() {}
 
 func (x *IngressGateway) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[521]
+	mi := &file_controller_proto_msgTypes[522]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35048,7 +35237,7 @@ func (x *IngressGateway) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressGateway.ProtoReflect.Descriptor instead.
 func (*IngressGateway) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{521}
+	return file_controller_proto_rawDescGZIP(), []int{522}
 }
 
 func (x *IngressGateway) GetName() string {
@@ -35106,7 +35295,7 @@ type IngressRouteStatus struct {
 
 func (x *IngressRouteStatus) Reset() {
 	*x = IngressRouteStatus{}
-	mi := &file_controller_proto_msgTypes[522]
+	mi := &file_controller_proto_msgTypes[523]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35118,7 +35307,7 @@ func (x *IngressRouteStatus) String() string {
 func (*IngressRouteStatus) ProtoMessage() {}
 
 func (x *IngressRouteStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[522]
+	mi := &file_controller_proto_msgTypes[523]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35131,7 +35320,7 @@ func (x *IngressRouteStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressRouteStatus.ProtoReflect.Descriptor instead.
 func (*IngressRouteStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{522}
+	return file_controller_proto_rawDescGZIP(), []int{523}
 }
 
 func (x *IngressRouteStatus) GetPhase() string {
@@ -35186,7 +35375,7 @@ type IngressRoute struct {
 
 func (x *IngressRoute) Reset() {
 	*x = IngressRoute{}
-	mi := &file_controller_proto_msgTypes[523]
+	mi := &file_controller_proto_msgTypes[524]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35198,7 +35387,7 @@ func (x *IngressRoute) String() string {
 func (*IngressRoute) ProtoMessage() {}
 
 func (x *IngressRoute) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[523]
+	mi := &file_controller_proto_msgTypes[524]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35211,7 +35400,7 @@ func (x *IngressRoute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressRoute.ProtoReflect.Descriptor instead.
 func (*IngressRoute) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{523}
+	return file_controller_proto_rawDescGZIP(), []int{524}
 }
 
 func (x *IngressRoute) GetName() string {
@@ -35283,7 +35472,7 @@ type WafPolicy struct {
 
 func (x *WafPolicy) Reset() {
 	*x = WafPolicy{}
-	mi := &file_controller_proto_msgTypes[524]
+	mi := &file_controller_proto_msgTypes[525]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35295,7 +35484,7 @@ func (x *WafPolicy) String() string {
 func (*WafPolicy) ProtoMessage() {}
 
 func (x *WafPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[524]
+	mi := &file_controller_proto_msgTypes[525]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35308,7 +35497,7 @@ func (x *WafPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WafPolicy.ProtoReflect.Descriptor instead.
 func (*WafPolicy) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{524}
+	return file_controller_proto_rawDescGZIP(), []int{525}
 }
 
 func (x *WafPolicy) GetName() string {
@@ -35367,7 +35556,7 @@ type WafEvent struct {
 
 func (x *WafEvent) Reset() {
 	*x = WafEvent{}
-	mi := &file_controller_proto_msgTypes[525]
+	mi := &file_controller_proto_msgTypes[526]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35379,7 +35568,7 @@ func (x *WafEvent) String() string {
 func (*WafEvent) ProtoMessage() {}
 
 func (x *WafEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[525]
+	mi := &file_controller_proto_msgTypes[526]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35392,7 +35581,7 @@ func (x *WafEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WafEvent.ProtoReflect.Descriptor instead.
 func (*WafEvent) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{525}
+	return file_controller_proto_rawDescGZIP(), []int{526}
 }
 
 func (x *WafEvent) GetId() int64 {
@@ -35498,7 +35687,7 @@ type IngressDocument struct {
 
 func (x *IngressDocument) Reset() {
 	*x = IngressDocument{}
-	mi := &file_controller_proto_msgTypes[526]
+	mi := &file_controller_proto_msgTypes[527]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35510,7 +35699,7 @@ func (x *IngressDocument) String() string {
 func (*IngressDocument) ProtoMessage() {}
 
 func (x *IngressDocument) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[526]
+	mi := &file_controller_proto_msgTypes[527]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35523,7 +35712,7 @@ func (x *IngressDocument) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngressDocument.ProtoReflect.Descriptor instead.
 func (*IngressDocument) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{526}
+	return file_controller_proto_rawDescGZIP(), []int{527}
 }
 
 func (x *IngressDocument) GetKind() string {
@@ -35557,7 +35746,7 @@ type PlanIngressRequest struct {
 
 func (x *PlanIngressRequest) Reset() {
 	*x = PlanIngressRequest{}
-	mi := &file_controller_proto_msgTypes[527]
+	mi := &file_controller_proto_msgTypes[528]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35569,7 +35758,7 @@ func (x *PlanIngressRequest) String() string {
 func (*PlanIngressRequest) ProtoMessage() {}
 
 func (x *PlanIngressRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[527]
+	mi := &file_controller_proto_msgTypes[528]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35582,7 +35771,7 @@ func (x *PlanIngressRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanIngressRequest.ProtoReflect.Descriptor instead.
 func (*PlanIngressRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{527}
+	return file_controller_proto_rawDescGZIP(), []int{528}
 }
 
 func (x *PlanIngressRequest) GetGateway() string {
@@ -35612,7 +35801,7 @@ type PlanIngressNode struct {
 
 func (x *PlanIngressNode) Reset() {
 	*x = PlanIngressNode{}
-	mi := &file_controller_proto_msgTypes[528]
+	mi := &file_controller_proto_msgTypes[529]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35624,7 +35813,7 @@ func (x *PlanIngressNode) String() string {
 func (*PlanIngressNode) ProtoMessage() {}
 
 func (x *PlanIngressNode) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[528]
+	mi := &file_controller_proto_msgTypes[529]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35637,7 +35826,7 @@ func (x *PlanIngressNode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanIngressNode.ProtoReflect.Descriptor instead.
 func (*PlanIngressNode) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{528}
+	return file_controller_proto_rawDescGZIP(), []int{529}
 }
 
 func (x *PlanIngressNode) GetNodeId() string {
@@ -35686,7 +35875,7 @@ type PlanIngressResponse struct {
 
 func (x *PlanIngressResponse) Reset() {
 	*x = PlanIngressResponse{}
-	mi := &file_controller_proto_msgTypes[529]
+	mi := &file_controller_proto_msgTypes[530]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35698,7 +35887,7 @@ func (x *PlanIngressResponse) String() string {
 func (*PlanIngressResponse) ProtoMessage() {}
 
 func (x *PlanIngressResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[529]
+	mi := &file_controller_proto_msgTypes[530]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35711,7 +35900,7 @@ func (x *PlanIngressResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanIngressResponse.ProtoReflect.Descriptor instead.
 func (*PlanIngressResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{529}
+	return file_controller_proto_rawDescGZIP(), []int{530}
 }
 
 func (x *PlanIngressResponse) GetErrors() []string {
@@ -35745,7 +35934,7 @@ type CreateIngressGatewayRequest struct {
 
 func (x *CreateIngressGatewayRequest) Reset() {
 	*x = CreateIngressGatewayRequest{}
-	mi := &file_controller_proto_msgTypes[530]
+	mi := &file_controller_proto_msgTypes[531]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35757,7 +35946,7 @@ func (x *CreateIngressGatewayRequest) String() string {
 func (*CreateIngressGatewayRequest) ProtoMessage() {}
 
 func (x *CreateIngressGatewayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[530]
+	mi := &file_controller_proto_msgTypes[531]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35770,7 +35959,7 @@ func (x *CreateIngressGatewayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIngressGatewayRequest.ProtoReflect.Descriptor instead.
 func (*CreateIngressGatewayRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{530}
+	return file_controller_proto_rawDescGZIP(), []int{531}
 }
 
 func (x *CreateIngressGatewayRequest) GetName() string {
@@ -35799,7 +35988,7 @@ type CreateIngressGatewayResponse struct {
 
 func (x *CreateIngressGatewayResponse) Reset() {
 	*x = CreateIngressGatewayResponse{}
-	mi := &file_controller_proto_msgTypes[531]
+	mi := &file_controller_proto_msgTypes[532]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35811,7 +36000,7 @@ func (x *CreateIngressGatewayResponse) String() string {
 func (*CreateIngressGatewayResponse) ProtoMessage() {}
 
 func (x *CreateIngressGatewayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[531]
+	mi := &file_controller_proto_msgTypes[532]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35824,7 +36013,7 @@ func (x *CreateIngressGatewayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIngressGatewayResponse.ProtoReflect.Descriptor instead.
 func (*CreateIngressGatewayResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{531}
+	return file_controller_proto_rawDescGZIP(), []int{532}
 }
 
 func (x *CreateIngressGatewayResponse) GetSuccess() bool {
@@ -35864,7 +36053,7 @@ type GetIngressGatewayRequest struct {
 
 func (x *GetIngressGatewayRequest) Reset() {
 	*x = GetIngressGatewayRequest{}
-	mi := &file_controller_proto_msgTypes[532]
+	mi := &file_controller_proto_msgTypes[533]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35876,7 +36065,7 @@ func (x *GetIngressGatewayRequest) String() string {
 func (*GetIngressGatewayRequest) ProtoMessage() {}
 
 func (x *GetIngressGatewayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[532]
+	mi := &file_controller_proto_msgTypes[533]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35889,7 +36078,7 @@ func (x *GetIngressGatewayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngressGatewayRequest.ProtoReflect.Descriptor instead.
 func (*GetIngressGatewayRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{532}
+	return file_controller_proto_rawDescGZIP(), []int{533}
 }
 
 func (x *GetIngressGatewayRequest) GetName() string {
@@ -35908,7 +36097,7 @@ type GetIngressGatewayResponse struct {
 
 func (x *GetIngressGatewayResponse) Reset() {
 	*x = GetIngressGatewayResponse{}
-	mi := &file_controller_proto_msgTypes[533]
+	mi := &file_controller_proto_msgTypes[534]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35920,7 +36109,7 @@ func (x *GetIngressGatewayResponse) String() string {
 func (*GetIngressGatewayResponse) ProtoMessage() {}
 
 func (x *GetIngressGatewayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[533]
+	mi := &file_controller_proto_msgTypes[534]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35933,7 +36122,7 @@ func (x *GetIngressGatewayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngressGatewayResponse.ProtoReflect.Descriptor instead.
 func (*GetIngressGatewayResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{533}
+	return file_controller_proto_rawDescGZIP(), []int{534}
 }
 
 func (x *GetIngressGatewayResponse) GetGateway() *IngressGateway {
@@ -35951,7 +36140,7 @@ type ListIngressGatewaysRequest struct {
 
 func (x *ListIngressGatewaysRequest) Reset() {
 	*x = ListIngressGatewaysRequest{}
-	mi := &file_controller_proto_msgTypes[534]
+	mi := &file_controller_proto_msgTypes[535]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35963,7 +36152,7 @@ func (x *ListIngressGatewaysRequest) String() string {
 func (*ListIngressGatewaysRequest) ProtoMessage() {}
 
 func (x *ListIngressGatewaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[534]
+	mi := &file_controller_proto_msgTypes[535]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35976,7 +36165,7 @@ func (x *ListIngressGatewaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngressGatewaysRequest.ProtoReflect.Descriptor instead.
 func (*ListIngressGatewaysRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{534}
+	return file_controller_proto_rawDescGZIP(), []int{535}
 }
 
 type ListIngressGatewaysResponse struct {
@@ -35988,7 +36177,7 @@ type ListIngressGatewaysResponse struct {
 
 func (x *ListIngressGatewaysResponse) Reset() {
 	*x = ListIngressGatewaysResponse{}
-	mi := &file_controller_proto_msgTypes[535]
+	mi := &file_controller_proto_msgTypes[536]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36000,7 +36189,7 @@ func (x *ListIngressGatewaysResponse) String() string {
 func (*ListIngressGatewaysResponse) ProtoMessage() {}
 
 func (x *ListIngressGatewaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[535]
+	mi := &file_controller_proto_msgTypes[536]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36013,7 +36202,7 @@ func (x *ListIngressGatewaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngressGatewaysResponse.ProtoReflect.Descriptor instead.
 func (*ListIngressGatewaysResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{535}
+	return file_controller_proto_rawDescGZIP(), []int{536}
 }
 
 func (x *ListIngressGatewaysResponse) GetGateways() []*IngressGateway {
@@ -36032,7 +36221,7 @@ type DeleteIngressGatewayRequest struct {
 
 func (x *DeleteIngressGatewayRequest) Reset() {
 	*x = DeleteIngressGatewayRequest{}
-	mi := &file_controller_proto_msgTypes[536]
+	mi := &file_controller_proto_msgTypes[537]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36044,7 +36233,7 @@ func (x *DeleteIngressGatewayRequest) String() string {
 func (*DeleteIngressGatewayRequest) ProtoMessage() {}
 
 func (x *DeleteIngressGatewayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[536]
+	mi := &file_controller_proto_msgTypes[537]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36057,7 +36246,7 @@ func (x *DeleteIngressGatewayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngressGatewayRequest.ProtoReflect.Descriptor instead.
 func (*DeleteIngressGatewayRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{536}
+	return file_controller_proto_rawDescGZIP(), []int{537}
 }
 
 func (x *DeleteIngressGatewayRequest) GetName() string {
@@ -36076,7 +36265,7 @@ type DeleteIngressGatewayResponse struct {
 
 func (x *DeleteIngressGatewayResponse) Reset() {
 	*x = DeleteIngressGatewayResponse{}
-	mi := &file_controller_proto_msgTypes[537]
+	mi := &file_controller_proto_msgTypes[538]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36088,7 +36277,7 @@ func (x *DeleteIngressGatewayResponse) String() string {
 func (*DeleteIngressGatewayResponse) ProtoMessage() {}
 
 func (x *DeleteIngressGatewayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[537]
+	mi := &file_controller_proto_msgTypes[538]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36101,7 +36290,7 @@ func (x *DeleteIngressGatewayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngressGatewayResponse.ProtoReflect.Descriptor instead.
 func (*DeleteIngressGatewayResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{537}
+	return file_controller_proto_rawDescGZIP(), []int{538}
 }
 
 func (x *DeleteIngressGatewayResponse) GetSuccess() bool {
@@ -36121,7 +36310,7 @@ type CreateIngressRouteRequest struct {
 
 func (x *CreateIngressRouteRequest) Reset() {
 	*x = CreateIngressRouteRequest{}
-	mi := &file_controller_proto_msgTypes[538]
+	mi := &file_controller_proto_msgTypes[539]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36133,7 +36322,7 @@ func (x *CreateIngressRouteRequest) String() string {
 func (*CreateIngressRouteRequest) ProtoMessage() {}
 
 func (x *CreateIngressRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[538]
+	mi := &file_controller_proto_msgTypes[539]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36146,7 +36335,7 @@ func (x *CreateIngressRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIngressRouteRequest.ProtoReflect.Descriptor instead.
 func (*CreateIngressRouteRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{538}
+	return file_controller_proto_rawDescGZIP(), []int{539}
 }
 
 func (x *CreateIngressRouteRequest) GetName() string {
@@ -36175,7 +36364,7 @@ type CreateIngressRouteResponse struct {
 
 func (x *CreateIngressRouteResponse) Reset() {
 	*x = CreateIngressRouteResponse{}
-	mi := &file_controller_proto_msgTypes[539]
+	mi := &file_controller_proto_msgTypes[540]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36187,7 +36376,7 @@ func (x *CreateIngressRouteResponse) String() string {
 func (*CreateIngressRouteResponse) ProtoMessage() {}
 
 func (x *CreateIngressRouteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[539]
+	mi := &file_controller_proto_msgTypes[540]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36200,7 +36389,7 @@ func (x *CreateIngressRouteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateIngressRouteResponse.ProtoReflect.Descriptor instead.
 func (*CreateIngressRouteResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{539}
+	return file_controller_proto_rawDescGZIP(), []int{540}
 }
 
 func (x *CreateIngressRouteResponse) GetSuccess() bool {
@@ -36240,7 +36429,7 @@ type GetIngressRouteRequest struct {
 
 func (x *GetIngressRouteRequest) Reset() {
 	*x = GetIngressRouteRequest{}
-	mi := &file_controller_proto_msgTypes[540]
+	mi := &file_controller_proto_msgTypes[541]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36252,7 +36441,7 @@ func (x *GetIngressRouteRequest) String() string {
 func (*GetIngressRouteRequest) ProtoMessage() {}
 
 func (x *GetIngressRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[540]
+	mi := &file_controller_proto_msgTypes[541]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36265,7 +36454,7 @@ func (x *GetIngressRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngressRouteRequest.ProtoReflect.Descriptor instead.
 func (*GetIngressRouteRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{540}
+	return file_controller_proto_rawDescGZIP(), []int{541}
 }
 
 func (x *GetIngressRouteRequest) GetName() string {
@@ -36284,7 +36473,7 @@ type GetIngressRouteResponse struct {
 
 func (x *GetIngressRouteResponse) Reset() {
 	*x = GetIngressRouteResponse{}
-	mi := &file_controller_proto_msgTypes[541]
+	mi := &file_controller_proto_msgTypes[542]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36296,7 +36485,7 @@ func (x *GetIngressRouteResponse) String() string {
 func (*GetIngressRouteResponse) ProtoMessage() {}
 
 func (x *GetIngressRouteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[541]
+	mi := &file_controller_proto_msgTypes[542]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36309,7 +36498,7 @@ func (x *GetIngressRouteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngressRouteResponse.ProtoReflect.Descriptor instead.
 func (*GetIngressRouteResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{541}
+	return file_controller_proto_rawDescGZIP(), []int{542}
 }
 
 func (x *GetIngressRouteResponse) GetRoute() *IngressRoute {
@@ -36328,7 +36517,7 @@ type ListIngressRoutesRequest struct {
 
 func (x *ListIngressRoutesRequest) Reset() {
 	*x = ListIngressRoutesRequest{}
-	mi := &file_controller_proto_msgTypes[542]
+	mi := &file_controller_proto_msgTypes[543]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36340,7 +36529,7 @@ func (x *ListIngressRoutesRequest) String() string {
 func (*ListIngressRoutesRequest) ProtoMessage() {}
 
 func (x *ListIngressRoutesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[542]
+	mi := &file_controller_proto_msgTypes[543]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36353,7 +36542,7 @@ func (x *ListIngressRoutesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngressRoutesRequest.ProtoReflect.Descriptor instead.
 func (*ListIngressRoutesRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{542}
+	return file_controller_proto_rawDescGZIP(), []int{543}
 }
 
 func (x *ListIngressRoutesRequest) GetGateway() string {
@@ -36372,7 +36561,7 @@ type ListIngressRoutesResponse struct {
 
 func (x *ListIngressRoutesResponse) Reset() {
 	*x = ListIngressRoutesResponse{}
-	mi := &file_controller_proto_msgTypes[543]
+	mi := &file_controller_proto_msgTypes[544]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36384,7 +36573,7 @@ func (x *ListIngressRoutesResponse) String() string {
 func (*ListIngressRoutesResponse) ProtoMessage() {}
 
 func (x *ListIngressRoutesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[543]
+	mi := &file_controller_proto_msgTypes[544]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36397,7 +36586,7 @@ func (x *ListIngressRoutesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngressRoutesResponse.ProtoReflect.Descriptor instead.
 func (*ListIngressRoutesResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{543}
+	return file_controller_proto_rawDescGZIP(), []int{544}
 }
 
 func (x *ListIngressRoutesResponse) GetRoutes() []*IngressRoute {
@@ -36416,7 +36605,7 @@ type DeleteIngressRouteRequest struct {
 
 func (x *DeleteIngressRouteRequest) Reset() {
 	*x = DeleteIngressRouteRequest{}
-	mi := &file_controller_proto_msgTypes[544]
+	mi := &file_controller_proto_msgTypes[545]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36428,7 +36617,7 @@ func (x *DeleteIngressRouteRequest) String() string {
 func (*DeleteIngressRouteRequest) ProtoMessage() {}
 
 func (x *DeleteIngressRouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[544]
+	mi := &file_controller_proto_msgTypes[545]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36441,7 +36630,7 @@ func (x *DeleteIngressRouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngressRouteRequest.ProtoReflect.Descriptor instead.
 func (*DeleteIngressRouteRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{544}
+	return file_controller_proto_rawDescGZIP(), []int{545}
 }
 
 func (x *DeleteIngressRouteRequest) GetName() string {
@@ -36460,7 +36649,7 @@ type DeleteIngressRouteResponse struct {
 
 func (x *DeleteIngressRouteResponse) Reset() {
 	*x = DeleteIngressRouteResponse{}
-	mi := &file_controller_proto_msgTypes[545]
+	mi := &file_controller_proto_msgTypes[546]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36472,7 +36661,7 @@ func (x *DeleteIngressRouteResponse) String() string {
 func (*DeleteIngressRouteResponse) ProtoMessage() {}
 
 func (x *DeleteIngressRouteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[545]
+	mi := &file_controller_proto_msgTypes[546]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36485,7 +36674,7 @@ func (x *DeleteIngressRouteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngressRouteResponse.ProtoReflect.Descriptor instead.
 func (*DeleteIngressRouteResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{545}
+	return file_controller_proto_rawDescGZIP(), []int{546}
 }
 
 func (x *DeleteIngressRouteResponse) GetSuccess() bool {
@@ -36505,7 +36694,7 @@ type SetIngressRouteWafModeRequest struct {
 
 func (x *SetIngressRouteWafModeRequest) Reset() {
 	*x = SetIngressRouteWafModeRequest{}
-	mi := &file_controller_proto_msgTypes[546]
+	mi := &file_controller_proto_msgTypes[547]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36517,7 +36706,7 @@ func (x *SetIngressRouteWafModeRequest) String() string {
 func (*SetIngressRouteWafModeRequest) ProtoMessage() {}
 
 func (x *SetIngressRouteWafModeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[546]
+	mi := &file_controller_proto_msgTypes[547]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36530,7 +36719,7 @@ func (x *SetIngressRouteWafModeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIngressRouteWafModeRequest.ProtoReflect.Descriptor instead.
 func (*SetIngressRouteWafModeRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{546}
+	return file_controller_proto_rawDescGZIP(), []int{547}
 }
 
 func (x *SetIngressRouteWafModeRequest) GetName() string {
@@ -36557,7 +36746,7 @@ type SetIngressRouteWafModeResponse struct {
 
 func (x *SetIngressRouteWafModeResponse) Reset() {
 	*x = SetIngressRouteWafModeResponse{}
-	mi := &file_controller_proto_msgTypes[547]
+	mi := &file_controller_proto_msgTypes[548]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36569,7 +36758,7 @@ func (x *SetIngressRouteWafModeResponse) String() string {
 func (*SetIngressRouteWafModeResponse) ProtoMessage() {}
 
 func (x *SetIngressRouteWafModeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[547]
+	mi := &file_controller_proto_msgTypes[548]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36582,7 +36771,7 @@ func (x *SetIngressRouteWafModeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIngressRouteWafModeResponse.ProtoReflect.Descriptor instead.
 func (*SetIngressRouteWafModeResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{547}
+	return file_controller_proto_rawDescGZIP(), []int{548}
 }
 
 func (x *SetIngressRouteWafModeResponse) GetSuccess() bool {
@@ -36609,7 +36798,7 @@ type CreateWafPolicyRequest struct {
 
 func (x *CreateWafPolicyRequest) Reset() {
 	*x = CreateWafPolicyRequest{}
-	mi := &file_controller_proto_msgTypes[548]
+	mi := &file_controller_proto_msgTypes[549]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36621,7 +36810,7 @@ func (x *CreateWafPolicyRequest) String() string {
 func (*CreateWafPolicyRequest) ProtoMessage() {}
 
 func (x *CreateWafPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[548]
+	mi := &file_controller_proto_msgTypes[549]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36634,7 +36823,7 @@ func (x *CreateWafPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWafPolicyRequest.ProtoReflect.Descriptor instead.
 func (*CreateWafPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{548}
+	return file_controller_proto_rawDescGZIP(), []int{549}
 }
 
 func (x *CreateWafPolicyRequest) GetName() string {
@@ -36663,7 +36852,7 @@ type CreateWafPolicyResponse struct {
 
 func (x *CreateWafPolicyResponse) Reset() {
 	*x = CreateWafPolicyResponse{}
-	mi := &file_controller_proto_msgTypes[549]
+	mi := &file_controller_proto_msgTypes[550]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36675,7 +36864,7 @@ func (x *CreateWafPolicyResponse) String() string {
 func (*CreateWafPolicyResponse) ProtoMessage() {}
 
 func (x *CreateWafPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[549]
+	mi := &file_controller_proto_msgTypes[550]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36688,7 +36877,7 @@ func (x *CreateWafPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWafPolicyResponse.ProtoReflect.Descriptor instead.
 func (*CreateWafPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{549}
+	return file_controller_proto_rawDescGZIP(), []int{550}
 }
 
 func (x *CreateWafPolicyResponse) GetSuccess() bool {
@@ -36728,7 +36917,7 @@ type GetWafPolicyRequest struct {
 
 func (x *GetWafPolicyRequest) Reset() {
 	*x = GetWafPolicyRequest{}
-	mi := &file_controller_proto_msgTypes[550]
+	mi := &file_controller_proto_msgTypes[551]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36740,7 +36929,7 @@ func (x *GetWafPolicyRequest) String() string {
 func (*GetWafPolicyRequest) ProtoMessage() {}
 
 func (x *GetWafPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[550]
+	mi := &file_controller_proto_msgTypes[551]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36753,7 +36942,7 @@ func (x *GetWafPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWafPolicyRequest.ProtoReflect.Descriptor instead.
 func (*GetWafPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{550}
+	return file_controller_proto_rawDescGZIP(), []int{551}
 }
 
 func (x *GetWafPolicyRequest) GetName() string {
@@ -36772,7 +36961,7 @@ type GetWafPolicyResponse struct {
 
 func (x *GetWafPolicyResponse) Reset() {
 	*x = GetWafPolicyResponse{}
-	mi := &file_controller_proto_msgTypes[551]
+	mi := &file_controller_proto_msgTypes[552]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36784,7 +36973,7 @@ func (x *GetWafPolicyResponse) String() string {
 func (*GetWafPolicyResponse) ProtoMessage() {}
 
 func (x *GetWafPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[551]
+	mi := &file_controller_proto_msgTypes[552]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36797,7 +36986,7 @@ func (x *GetWafPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWafPolicyResponse.ProtoReflect.Descriptor instead.
 func (*GetWafPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{551}
+	return file_controller_proto_rawDescGZIP(), []int{552}
 }
 
 func (x *GetWafPolicyResponse) GetPolicy() *WafPolicy {
@@ -36815,7 +37004,7 @@ type ListWafPoliciesRequest struct {
 
 func (x *ListWafPoliciesRequest) Reset() {
 	*x = ListWafPoliciesRequest{}
-	mi := &file_controller_proto_msgTypes[552]
+	mi := &file_controller_proto_msgTypes[553]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36827,7 +37016,7 @@ func (x *ListWafPoliciesRequest) String() string {
 func (*ListWafPoliciesRequest) ProtoMessage() {}
 
 func (x *ListWafPoliciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[552]
+	mi := &file_controller_proto_msgTypes[553]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36840,7 +37029,7 @@ func (x *ListWafPoliciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWafPoliciesRequest.ProtoReflect.Descriptor instead.
 func (*ListWafPoliciesRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{552}
+	return file_controller_proto_rawDescGZIP(), []int{553}
 }
 
 type ListWafPoliciesResponse struct {
@@ -36852,7 +37041,7 @@ type ListWafPoliciesResponse struct {
 
 func (x *ListWafPoliciesResponse) Reset() {
 	*x = ListWafPoliciesResponse{}
-	mi := &file_controller_proto_msgTypes[553]
+	mi := &file_controller_proto_msgTypes[554]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36864,7 +37053,7 @@ func (x *ListWafPoliciesResponse) String() string {
 func (*ListWafPoliciesResponse) ProtoMessage() {}
 
 func (x *ListWafPoliciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[553]
+	mi := &file_controller_proto_msgTypes[554]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36877,7 +37066,7 @@ func (x *ListWafPoliciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWafPoliciesResponse.ProtoReflect.Descriptor instead.
 func (*ListWafPoliciesResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{553}
+	return file_controller_proto_rawDescGZIP(), []int{554}
 }
 
 func (x *ListWafPoliciesResponse) GetPolicies() []*WafPolicy {
@@ -36896,7 +37085,7 @@ type DeleteWafPolicyRequest struct {
 
 func (x *DeleteWafPolicyRequest) Reset() {
 	*x = DeleteWafPolicyRequest{}
-	mi := &file_controller_proto_msgTypes[554]
+	mi := &file_controller_proto_msgTypes[555]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36908,7 +37097,7 @@ func (x *DeleteWafPolicyRequest) String() string {
 func (*DeleteWafPolicyRequest) ProtoMessage() {}
 
 func (x *DeleteWafPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[554]
+	mi := &file_controller_proto_msgTypes[555]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36921,7 +37110,7 @@ func (x *DeleteWafPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWafPolicyRequest.ProtoReflect.Descriptor instead.
 func (*DeleteWafPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{554}
+	return file_controller_proto_rawDescGZIP(), []int{555}
 }
 
 func (x *DeleteWafPolicyRequest) GetName() string {
@@ -36940,7 +37129,7 @@ type DeleteWafPolicyResponse struct {
 
 func (x *DeleteWafPolicyResponse) Reset() {
 	*x = DeleteWafPolicyResponse{}
-	mi := &file_controller_proto_msgTypes[555]
+	mi := &file_controller_proto_msgTypes[556]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36952,7 +37141,7 @@ func (x *DeleteWafPolicyResponse) String() string {
 func (*DeleteWafPolicyResponse) ProtoMessage() {}
 
 func (x *DeleteWafPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[555]
+	mi := &file_controller_proto_msgTypes[556]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36965,7 +37154,7 @@ func (x *DeleteWafPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteWafPolicyResponse.ProtoReflect.Descriptor instead.
 func (*DeleteWafPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{555}
+	return file_controller_proto_rawDescGZIP(), []int{556}
 }
 
 func (x *DeleteWafPolicyResponse) GetSuccess() bool {
@@ -36989,7 +37178,7 @@ type ListWafEventsRequest struct {
 
 func (x *ListWafEventsRequest) Reset() {
 	*x = ListWafEventsRequest{}
-	mi := &file_controller_proto_msgTypes[556]
+	mi := &file_controller_proto_msgTypes[557]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37001,7 +37190,7 @@ func (x *ListWafEventsRequest) String() string {
 func (*ListWafEventsRequest) ProtoMessage() {}
 
 func (x *ListWafEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[556]
+	mi := &file_controller_proto_msgTypes[557]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37014,7 +37203,7 @@ func (x *ListWafEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWafEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListWafEventsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{556}
+	return file_controller_proto_rawDescGZIP(), []int{557}
 }
 
 func (x *ListWafEventsRequest) GetGateway() string {
@@ -37068,7 +37257,7 @@ type ListWafEventsResponse struct {
 
 func (x *ListWafEventsResponse) Reset() {
 	*x = ListWafEventsResponse{}
-	mi := &file_controller_proto_msgTypes[557]
+	mi := &file_controller_proto_msgTypes[558]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37080,7 +37269,7 @@ func (x *ListWafEventsResponse) String() string {
 func (*ListWafEventsResponse) ProtoMessage() {}
 
 func (x *ListWafEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[557]
+	mi := &file_controller_proto_msgTypes[558]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37093,7 +37282,7 @@ func (x *ListWafEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWafEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListWafEventsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{557}
+	return file_controller_proto_rawDescGZIP(), []int{558}
 }
 
 func (x *ListWafEventsResponse) GetEvents() []*WafEvent {
@@ -37114,7 +37303,7 @@ type ReportWafEventsRequest struct {
 
 func (x *ReportWafEventsRequest) Reset() {
 	*x = ReportWafEventsRequest{}
-	mi := &file_controller_proto_msgTypes[558]
+	mi := &file_controller_proto_msgTypes[559]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37126,7 +37315,7 @@ func (x *ReportWafEventsRequest) String() string {
 func (*ReportWafEventsRequest) ProtoMessage() {}
 
 func (x *ReportWafEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[558]
+	mi := &file_controller_proto_msgTypes[559]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37139,7 +37328,7 @@ func (x *ReportWafEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportWafEventsRequest.ProtoReflect.Descriptor instead.
 func (*ReportWafEventsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{558}
+	return file_controller_proto_rawDescGZIP(), []int{559}
 }
 
 func (x *ReportWafEventsRequest) GetNodeId() string {
@@ -37172,7 +37361,7 @@ type ReportWafEventsResponse struct {
 
 func (x *ReportWafEventsResponse) Reset() {
 	*x = ReportWafEventsResponse{}
-	mi := &file_controller_proto_msgTypes[559]
+	mi := &file_controller_proto_msgTypes[560]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37184,7 +37373,7 @@ func (x *ReportWafEventsResponse) String() string {
 func (*ReportWafEventsResponse) ProtoMessage() {}
 
 func (x *ReportWafEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[559]
+	mi := &file_controller_proto_msgTypes[560]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37197,7 +37386,7 @@ func (x *ReportWafEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportWafEventsResponse.ProtoReflect.Descriptor instead.
 func (*ReportWafEventsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{559}
+	return file_controller_proto_rawDescGZIP(), []int{560}
 }
 
 func (x *ReportWafEventsResponse) GetAccepted() int32 {
@@ -37218,7 +37407,7 @@ type SetIngressSecretRequest struct {
 
 func (x *SetIngressSecretRequest) Reset() {
 	*x = SetIngressSecretRequest{}
-	mi := &file_controller_proto_msgTypes[560]
+	mi := &file_controller_proto_msgTypes[561]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37230,7 +37419,7 @@ func (x *SetIngressSecretRequest) String() string {
 func (*SetIngressSecretRequest) ProtoMessage() {}
 
 func (x *SetIngressSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[560]
+	mi := &file_controller_proto_msgTypes[561]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37243,7 +37432,7 @@ func (x *SetIngressSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIngressSecretRequest.ProtoReflect.Descriptor instead.
 func (*SetIngressSecretRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{560}
+	return file_controller_proto_rawDescGZIP(), []int{561}
 }
 
 func (x *SetIngressSecretRequest) GetGateway() string {
@@ -37277,7 +37466,7 @@ type SetIngressSecretResponse struct {
 
 func (x *SetIngressSecretResponse) Reset() {
 	*x = SetIngressSecretResponse{}
-	mi := &file_controller_proto_msgTypes[561]
+	mi := &file_controller_proto_msgTypes[562]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37289,7 +37478,7 @@ func (x *SetIngressSecretResponse) String() string {
 func (*SetIngressSecretResponse) ProtoMessage() {}
 
 func (x *SetIngressSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[561]
+	mi := &file_controller_proto_msgTypes[562]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37302,7 +37491,7 @@ func (x *SetIngressSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetIngressSecretResponse.ProtoReflect.Descriptor instead.
 func (*SetIngressSecretResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{561}
+	return file_controller_proto_rawDescGZIP(), []int{562}
 }
 
 func (x *SetIngressSecretResponse) GetSuccess() bool {
@@ -37341,7 +37530,7 @@ type MailServerStatus struct {
 
 func (x *MailServerStatus) Reset() {
 	*x = MailServerStatus{}
-	mi := &file_controller_proto_msgTypes[562]
+	mi := &file_controller_proto_msgTypes[563]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37353,7 +37542,7 @@ func (x *MailServerStatus) String() string {
 func (*MailServerStatus) ProtoMessage() {}
 
 func (x *MailServerStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[562]
+	mi := &file_controller_proto_msgTypes[563]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37366,7 +37555,7 @@ func (x *MailServerStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MailServerStatus.ProtoReflect.Descriptor instead.
 func (*MailServerStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{562}
+	return file_controller_proto_rawDescGZIP(), []int{563}
 }
 
 func (x *MailServerStatus) GetObservedGeneration() int64 {
@@ -37438,7 +37627,7 @@ type MailServer struct {
 
 func (x *MailServer) Reset() {
 	*x = MailServer{}
-	mi := &file_controller_proto_msgTypes[563]
+	mi := &file_controller_proto_msgTypes[564]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37450,7 +37639,7 @@ func (x *MailServer) String() string {
 func (*MailServer) ProtoMessage() {}
 
 func (x *MailServer) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[563]
+	mi := &file_controller_proto_msgTypes[564]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37463,7 +37652,7 @@ func (x *MailServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MailServer.ProtoReflect.Descriptor instead.
 func (*MailServer) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{563}
+	return file_controller_proto_rawDescGZIP(), []int{564}
 }
 
 func (x *MailServer) GetName() string {
@@ -37520,7 +37709,7 @@ type PlanMailRequest struct {
 
 func (x *PlanMailRequest) Reset() {
 	*x = PlanMailRequest{}
-	mi := &file_controller_proto_msgTypes[564]
+	mi := &file_controller_proto_msgTypes[565]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37532,7 +37721,7 @@ func (x *PlanMailRequest) String() string {
 func (*PlanMailRequest) ProtoMessage() {}
 
 func (x *PlanMailRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[564]
+	mi := &file_controller_proto_msgTypes[565]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37545,7 +37734,7 @@ func (x *PlanMailRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanMailRequest.ProtoReflect.Descriptor instead.
 func (*PlanMailRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{564}
+	return file_controller_proto_rawDescGZIP(), []int{565}
 }
 
 func (x *PlanMailRequest) GetName() string {
@@ -37582,7 +37771,7 @@ type PlanMailResponse struct {
 
 func (x *PlanMailResponse) Reset() {
 	*x = PlanMailResponse{}
-	mi := &file_controller_proto_msgTypes[565]
+	mi := &file_controller_proto_msgTypes[566]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37594,7 +37783,7 @@ func (x *PlanMailResponse) String() string {
 func (*PlanMailResponse) ProtoMessage() {}
 
 func (x *PlanMailResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[565]
+	mi := &file_controller_proto_msgTypes[566]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37607,7 +37796,7 @@ func (x *PlanMailResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanMailResponse.ProtoReflect.Descriptor instead.
 func (*PlanMailResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{565}
+	return file_controller_proto_rawDescGZIP(), []int{566}
 }
 
 func (x *PlanMailResponse) GetAction() ApplyAction {
@@ -37668,7 +37857,7 @@ type CreateMailServerRequest struct {
 
 func (x *CreateMailServerRequest) Reset() {
 	*x = CreateMailServerRequest{}
-	mi := &file_controller_proto_msgTypes[566]
+	mi := &file_controller_proto_msgTypes[567]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37680,7 +37869,7 @@ func (x *CreateMailServerRequest) String() string {
 func (*CreateMailServerRequest) ProtoMessage() {}
 
 func (x *CreateMailServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[566]
+	mi := &file_controller_proto_msgTypes[567]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37693,7 +37882,7 @@ func (x *CreateMailServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMailServerRequest.ProtoReflect.Descriptor instead.
 func (*CreateMailServerRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{566}
+	return file_controller_proto_rawDescGZIP(), []int{567}
 }
 
 func (x *CreateMailServerRequest) GetName() string {
@@ -37733,7 +37922,7 @@ type CreateMailServerResponse struct {
 
 func (x *CreateMailServerResponse) Reset() {
 	*x = CreateMailServerResponse{}
-	mi := &file_controller_proto_msgTypes[567]
+	mi := &file_controller_proto_msgTypes[568]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37745,7 +37934,7 @@ func (x *CreateMailServerResponse) String() string {
 func (*CreateMailServerResponse) ProtoMessage() {}
 
 func (x *CreateMailServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[567]
+	mi := &file_controller_proto_msgTypes[568]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37758,7 +37947,7 @@ func (x *CreateMailServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMailServerResponse.ProtoReflect.Descriptor instead.
 func (*CreateMailServerResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{567}
+	return file_controller_proto_rawDescGZIP(), []int{568}
 }
 
 func (x *CreateMailServerResponse) GetSuccess() bool {
@@ -37799,7 +37988,7 @@ type GetMailServerRequest struct {
 
 func (x *GetMailServerRequest) Reset() {
 	*x = GetMailServerRequest{}
-	mi := &file_controller_proto_msgTypes[568]
+	mi := &file_controller_proto_msgTypes[569]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37811,7 +38000,7 @@ func (x *GetMailServerRequest) String() string {
 func (*GetMailServerRequest) ProtoMessage() {}
 
 func (x *GetMailServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[568]
+	mi := &file_controller_proto_msgTypes[569]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37824,7 +38013,7 @@ func (x *GetMailServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMailServerRequest.ProtoReflect.Descriptor instead.
 func (*GetMailServerRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{568}
+	return file_controller_proto_rawDescGZIP(), []int{569}
 }
 
 func (x *GetMailServerRequest) GetName() string {
@@ -37844,7 +38033,7 @@ type GetMailServerResponse struct {
 
 func (x *GetMailServerResponse) Reset() {
 	*x = GetMailServerResponse{}
-	mi := &file_controller_proto_msgTypes[569]
+	mi := &file_controller_proto_msgTypes[570]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37856,7 +38045,7 @@ func (x *GetMailServerResponse) String() string {
 func (*GetMailServerResponse) ProtoMessage() {}
 
 func (x *GetMailServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[569]
+	mi := &file_controller_proto_msgTypes[570]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37869,7 +38058,7 @@ func (x *GetMailServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMailServerResponse.ProtoReflect.Descriptor instead.
 func (*GetMailServerResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{569}
+	return file_controller_proto_rawDescGZIP(), []int{570}
 }
 
 func (x *GetMailServerResponse) GetServer() *MailServer {
@@ -37887,7 +38076,7 @@ type ListMailServersRequest struct {
 
 func (x *ListMailServersRequest) Reset() {
 	*x = ListMailServersRequest{}
-	mi := &file_controller_proto_msgTypes[570]
+	mi := &file_controller_proto_msgTypes[571]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37899,7 +38088,7 @@ func (x *ListMailServersRequest) String() string {
 func (*ListMailServersRequest) ProtoMessage() {}
 
 func (x *ListMailServersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[570]
+	mi := &file_controller_proto_msgTypes[571]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37912,7 +38101,7 @@ func (x *ListMailServersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMailServersRequest.ProtoReflect.Descriptor instead.
 func (*ListMailServersRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{570}
+	return file_controller_proto_rawDescGZIP(), []int{571}
 }
 
 // feature: mail since: 0.9.1
@@ -37925,7 +38114,7 @@ type ListMailServersResponse struct {
 
 func (x *ListMailServersResponse) Reset() {
 	*x = ListMailServersResponse{}
-	mi := &file_controller_proto_msgTypes[571]
+	mi := &file_controller_proto_msgTypes[572]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37937,7 +38126,7 @@ func (x *ListMailServersResponse) String() string {
 func (*ListMailServersResponse) ProtoMessage() {}
 
 func (x *ListMailServersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[571]
+	mi := &file_controller_proto_msgTypes[572]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37950,7 +38139,7 @@ func (x *ListMailServersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMailServersResponse.ProtoReflect.Descriptor instead.
 func (*ListMailServersResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{571}
+	return file_controller_proto_rawDescGZIP(), []int{572}
 }
 
 func (x *ListMailServersResponse) GetServers() []*MailServer {
@@ -37970,7 +38159,7 @@ type DeleteMailServerRequest struct {
 
 func (x *DeleteMailServerRequest) Reset() {
 	*x = DeleteMailServerRequest{}
-	mi := &file_controller_proto_msgTypes[572]
+	mi := &file_controller_proto_msgTypes[573]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37982,7 +38171,7 @@ func (x *DeleteMailServerRequest) String() string {
 func (*DeleteMailServerRequest) ProtoMessage() {}
 
 func (x *DeleteMailServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[572]
+	mi := &file_controller_proto_msgTypes[573]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37995,7 +38184,7 @@ func (x *DeleteMailServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMailServerRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMailServerRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{572}
+	return file_controller_proto_rawDescGZIP(), []int{573}
 }
 
 func (x *DeleteMailServerRequest) GetName() string {
@@ -38015,7 +38204,7 @@ type DeleteMailServerResponse struct {
 
 func (x *DeleteMailServerResponse) Reset() {
 	*x = DeleteMailServerResponse{}
-	mi := &file_controller_proto_msgTypes[573]
+	mi := &file_controller_proto_msgTypes[574]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38027,7 +38216,7 @@ func (x *DeleteMailServerResponse) String() string {
 func (*DeleteMailServerResponse) ProtoMessage() {}
 
 func (x *DeleteMailServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[573]
+	mi := &file_controller_proto_msgTypes[574]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38040,7 +38229,7 @@ func (x *DeleteMailServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMailServerResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMailServerResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{573}
+	return file_controller_proto_rawDescGZIP(), []int{574}
 }
 
 func (x *DeleteMailServerResponse) GetSuccess() bool {
@@ -38062,7 +38251,7 @@ type SetMailAdminSecretRequest struct {
 
 func (x *SetMailAdminSecretRequest) Reset() {
 	*x = SetMailAdminSecretRequest{}
-	mi := &file_controller_proto_msgTypes[574]
+	mi := &file_controller_proto_msgTypes[575]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38074,7 +38263,7 @@ func (x *SetMailAdminSecretRequest) String() string {
 func (*SetMailAdminSecretRequest) ProtoMessage() {}
 
 func (x *SetMailAdminSecretRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[574]
+	mi := &file_controller_proto_msgTypes[575]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38087,7 +38276,7 @@ func (x *SetMailAdminSecretRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMailAdminSecretRequest.ProtoReflect.Descriptor instead.
 func (*SetMailAdminSecretRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{574}
+	return file_controller_proto_rawDescGZIP(), []int{575}
 }
 
 func (x *SetMailAdminSecretRequest) GetName() string {
@@ -38116,7 +38305,7 @@ type SetMailAdminSecretResponse struct {
 
 func (x *SetMailAdminSecretResponse) Reset() {
 	*x = SetMailAdminSecretResponse{}
-	mi := &file_controller_proto_msgTypes[575]
+	mi := &file_controller_proto_msgTypes[576]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38128,7 +38317,7 @@ func (x *SetMailAdminSecretResponse) String() string {
 func (*SetMailAdminSecretResponse) ProtoMessage() {}
 
 func (x *SetMailAdminSecretResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[575]
+	mi := &file_controller_proto_msgTypes[576]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38141,7 +38330,7 @@ func (x *SetMailAdminSecretResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMailAdminSecretResponse.ProtoReflect.Descriptor instead.
 func (*SetMailAdminSecretResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{575}
+	return file_controller_proto_rawDescGZIP(), []int{576}
 }
 
 func (x *SetMailAdminSecretResponse) GetSuccess() bool {
@@ -38169,7 +38358,7 @@ type SlurmControllerSpec struct {
 
 func (x *SlurmControllerSpec) Reset() {
 	*x = SlurmControllerSpec{}
-	mi := &file_controller_proto_msgTypes[576]
+	mi := &file_controller_proto_msgTypes[577]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38181,7 +38370,7 @@ func (x *SlurmControllerSpec) String() string {
 func (*SlurmControllerSpec) ProtoMessage() {}
 
 func (x *SlurmControllerSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[576]
+	mi := &file_controller_proto_msgTypes[577]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38194,7 +38383,7 @@ func (x *SlurmControllerSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmControllerSpec.ProtoReflect.Descriptor instead.
 func (*SlurmControllerSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{576}
+	return file_controller_proto_rawDescGZIP(), []int{577}
 }
 
 func (x *SlurmControllerSpec) GetNodeId() string {
@@ -38228,7 +38417,7 @@ type SlurmReserveSpec struct {
 
 func (x *SlurmReserveSpec) Reset() {
 	*x = SlurmReserveSpec{}
-	mi := &file_controller_proto_msgTypes[577]
+	mi := &file_controller_proto_msgTypes[578]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38240,7 +38429,7 @@ func (x *SlurmReserveSpec) String() string {
 func (*SlurmReserveSpec) ProtoMessage() {}
 
 func (x *SlurmReserveSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[577]
+	mi := &file_controller_proto_msgTypes[578]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38253,7 +38442,7 @@ func (x *SlurmReserveSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmReserveSpec.ProtoReflect.Descriptor instead.
 func (*SlurmReserveSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{577}
+	return file_controller_proto_rawDescGZIP(), []int{578}
 }
 
 func (x *SlurmReserveSpec) GetCores() int32 {
@@ -38284,7 +38473,7 @@ type SlurmComputeSpec struct {
 
 func (x *SlurmComputeSpec) Reset() {
 	*x = SlurmComputeSpec{}
-	mi := &file_controller_proto_msgTypes[578]
+	mi := &file_controller_proto_msgTypes[579]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38296,7 +38485,7 @@ func (x *SlurmComputeSpec) String() string {
 func (*SlurmComputeSpec) ProtoMessage() {}
 
 func (x *SlurmComputeSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[578]
+	mi := &file_controller_proto_msgTypes[579]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38309,7 +38498,7 @@ func (x *SlurmComputeSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmComputeSpec.ProtoReflect.Descriptor instead.
 func (*SlurmComputeSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{578}
+	return file_controller_proto_rawDescGZIP(), []int{579}
 }
 
 func (x *SlurmComputeSpec) GetNodeId() string {
@@ -38366,7 +38555,7 @@ type SlurmPartitionSpec struct {
 
 func (x *SlurmPartitionSpec) Reset() {
 	*x = SlurmPartitionSpec{}
-	mi := &file_controller_proto_msgTypes[579]
+	mi := &file_controller_proto_msgTypes[580]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38378,7 +38567,7 @@ func (x *SlurmPartitionSpec) String() string {
 func (*SlurmPartitionSpec) ProtoMessage() {}
 
 func (x *SlurmPartitionSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[579]
+	mi := &file_controller_proto_msgTypes[580]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38391,7 +38580,7 @@ func (x *SlurmPartitionSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmPartitionSpec.ProtoReflect.Descriptor instead.
 func (*SlurmPartitionSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{579}
+	return file_controller_proto_rawDescGZIP(), []int{580}
 }
 
 func (x *SlurmPartitionSpec) GetName() string {
@@ -38433,7 +38622,7 @@ type SlurmUserSpec struct {
 
 func (x *SlurmUserSpec) Reset() {
 	*x = SlurmUserSpec{}
-	mi := &file_controller_proto_msgTypes[580]
+	mi := &file_controller_proto_msgTypes[581]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38445,7 +38634,7 @@ func (x *SlurmUserSpec) String() string {
 func (*SlurmUserSpec) ProtoMessage() {}
 
 func (x *SlurmUserSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[580]
+	mi := &file_controller_proto_msgTypes[581]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38458,7 +38647,7 @@ func (x *SlurmUserSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmUserSpec.ProtoReflect.Descriptor instead.
 func (*SlurmUserSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{580}
+	return file_controller_proto_rawDescGZIP(), []int{581}
 }
 
 func (x *SlurmUserSpec) GetName() string {
@@ -38493,7 +38682,7 @@ type SlurmStorageSpec struct {
 
 func (x *SlurmStorageSpec) Reset() {
 	*x = SlurmStorageSpec{}
-	mi := &file_controller_proto_msgTypes[581]
+	mi := &file_controller_proto_msgTypes[582]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38505,7 +38694,7 @@ func (x *SlurmStorageSpec) String() string {
 func (*SlurmStorageSpec) ProtoMessage() {}
 
 func (x *SlurmStorageSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[581]
+	mi := &file_controller_proto_msgTypes[582]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38518,7 +38707,7 @@ func (x *SlurmStorageSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmStorageSpec.ProtoReflect.Descriptor instead.
 func (*SlurmStorageSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{581}
+	return file_controller_proto_rawDescGZIP(), []int{582}
 }
 
 func (x *SlurmStorageSpec) GetMode() string {
@@ -38552,7 +38741,7 @@ type SlurmAccountingSpec struct {
 
 func (x *SlurmAccountingSpec) Reset() {
 	*x = SlurmAccountingSpec{}
-	mi := &file_controller_proto_msgTypes[582]
+	mi := &file_controller_proto_msgTypes[583]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38564,7 +38753,7 @@ func (x *SlurmAccountingSpec) String() string {
 func (*SlurmAccountingSpec) ProtoMessage() {}
 
 func (x *SlurmAccountingSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[582]
+	mi := &file_controller_proto_msgTypes[583]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38577,7 +38766,7 @@ func (x *SlurmAccountingSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmAccountingSpec.ProtoReflect.Descriptor instead.
 func (*SlurmAccountingSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{582}
+	return file_controller_proto_rawDescGZIP(), []int{583}
 }
 
 func (x *SlurmAccountingSpec) GetEnabled() bool {
@@ -38603,7 +38792,7 @@ type SlurmLoginSpec struct {
 
 func (x *SlurmLoginSpec) Reset() {
 	*x = SlurmLoginSpec{}
-	mi := &file_controller_proto_msgTypes[583]
+	mi := &file_controller_proto_msgTypes[584]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38615,7 +38804,7 @@ func (x *SlurmLoginSpec) String() string {
 func (*SlurmLoginSpec) ProtoMessage() {}
 
 func (x *SlurmLoginSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[583]
+	mi := &file_controller_proto_msgTypes[584]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38628,7 +38817,7 @@ func (x *SlurmLoginSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmLoginSpec.ProtoReflect.Descriptor instead.
 func (*SlurmLoginSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{583}
+	return file_controller_proto_rawDescGZIP(), []int{584}
 }
 
 func (x *SlurmLoginSpec) GetNodeIds() []string {
@@ -38660,7 +38849,7 @@ type SlurmClusterSpec struct {
 
 func (x *SlurmClusterSpec) Reset() {
 	*x = SlurmClusterSpec{}
-	mi := &file_controller_proto_msgTypes[584]
+	mi := &file_controller_proto_msgTypes[585]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38672,7 +38861,7 @@ func (x *SlurmClusterSpec) String() string {
 func (*SlurmClusterSpec) ProtoMessage() {}
 
 func (x *SlurmClusterSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[584]
+	mi := &file_controller_proto_msgTypes[585]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38685,7 +38874,7 @@ func (x *SlurmClusterSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmClusterSpec.ProtoReflect.Descriptor instead.
 func (*SlurmClusterSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{584}
+	return file_controller_proto_rawDescGZIP(), []int{585}
 }
 
 func (x *SlurmClusterSpec) GetClusterName() string {
@@ -38785,7 +38974,7 @@ type SlurmNodeStatus struct {
 
 func (x *SlurmNodeStatus) Reset() {
 	*x = SlurmNodeStatus{}
-	mi := &file_controller_proto_msgTypes[585]
+	mi := &file_controller_proto_msgTypes[586]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38797,7 +38986,7 @@ func (x *SlurmNodeStatus) String() string {
 func (*SlurmNodeStatus) ProtoMessage() {}
 
 func (x *SlurmNodeStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[585]
+	mi := &file_controller_proto_msgTypes[586]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38810,7 +38999,7 @@ func (x *SlurmNodeStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmNodeStatus.ProtoReflect.Descriptor instead.
 func (*SlurmNodeStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{585}
+	return file_controller_proto_rawDescGZIP(), []int{586}
 }
 
 func (x *SlurmNodeStatus) GetNodeId() string {
@@ -38860,7 +39049,7 @@ type SlurmClusterStatus struct {
 
 func (x *SlurmClusterStatus) Reset() {
 	*x = SlurmClusterStatus{}
-	mi := &file_controller_proto_msgTypes[586]
+	mi := &file_controller_proto_msgTypes[587]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38872,7 +39061,7 @@ func (x *SlurmClusterStatus) String() string {
 func (*SlurmClusterStatus) ProtoMessage() {}
 
 func (x *SlurmClusterStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[586]
+	mi := &file_controller_proto_msgTypes[587]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38885,7 +39074,7 @@ func (x *SlurmClusterStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmClusterStatus.ProtoReflect.Descriptor instead.
 func (*SlurmClusterStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{586}
+	return file_controller_proto_rawDescGZIP(), []int{587}
 }
 
 func (x *SlurmClusterStatus) GetObservedGeneration() int64 {
@@ -38930,7 +39119,7 @@ type SlurmCluster struct {
 
 func (x *SlurmCluster) Reset() {
 	*x = SlurmCluster{}
-	mi := &file_controller_proto_msgTypes[587]
+	mi := &file_controller_proto_msgTypes[588]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38942,7 +39131,7 @@ func (x *SlurmCluster) String() string {
 func (*SlurmCluster) ProtoMessage() {}
 
 func (x *SlurmCluster) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[587]
+	mi := &file_controller_proto_msgTypes[588]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38955,7 +39144,7 @@ func (x *SlurmCluster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SlurmCluster.ProtoReflect.Descriptor instead.
 func (*SlurmCluster) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{587}
+	return file_controller_proto_rawDescGZIP(), []int{588}
 }
 
 func (x *SlurmCluster) GetName() string {
@@ -39010,7 +39199,7 @@ type PlanSlurmClusterRequest struct {
 
 func (x *PlanSlurmClusterRequest) Reset() {
 	*x = PlanSlurmClusterRequest{}
-	mi := &file_controller_proto_msgTypes[588]
+	mi := &file_controller_proto_msgTypes[589]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39022,7 +39211,7 @@ func (x *PlanSlurmClusterRequest) String() string {
 func (*PlanSlurmClusterRequest) ProtoMessage() {}
 
 func (x *PlanSlurmClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[588]
+	mi := &file_controller_proto_msgTypes[589]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39035,7 +39224,7 @@ func (x *PlanSlurmClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSlurmClusterRequest.ProtoReflect.Descriptor instead.
 func (*PlanSlurmClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{588}
+	return file_controller_proto_rawDescGZIP(), []int{589}
 }
 
 func (x *PlanSlurmClusterRequest) GetName() string {
@@ -39065,7 +39254,7 @@ type PlanSlurmClusterResponse struct {
 
 func (x *PlanSlurmClusterResponse) Reset() {
 	*x = PlanSlurmClusterResponse{}
-	mi := &file_controller_proto_msgTypes[589]
+	mi := &file_controller_proto_msgTypes[590]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39077,7 +39266,7 @@ func (x *PlanSlurmClusterResponse) String() string {
 func (*PlanSlurmClusterResponse) ProtoMessage() {}
 
 func (x *PlanSlurmClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[589]
+	mi := &file_controller_proto_msgTypes[590]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39090,7 +39279,7 @@ func (x *PlanSlurmClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSlurmClusterResponse.ProtoReflect.Descriptor instead.
 func (*PlanSlurmClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{589}
+	return file_controller_proto_rawDescGZIP(), []int{590}
 }
 
 func (x *PlanSlurmClusterResponse) GetAction() string {
@@ -39139,7 +39328,7 @@ type CreateSlurmClusterRequest struct {
 
 func (x *CreateSlurmClusterRequest) Reset() {
 	*x = CreateSlurmClusterRequest{}
-	mi := &file_controller_proto_msgTypes[590]
+	mi := &file_controller_proto_msgTypes[591]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39151,7 +39340,7 @@ func (x *CreateSlurmClusterRequest) String() string {
 func (*CreateSlurmClusterRequest) ProtoMessage() {}
 
 func (x *CreateSlurmClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[590]
+	mi := &file_controller_proto_msgTypes[591]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39164,7 +39353,7 @@ func (x *CreateSlurmClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSlurmClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreateSlurmClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{590}
+	return file_controller_proto_rawDescGZIP(), []int{591}
 }
 
 func (x *CreateSlurmClusterRequest) GetName() string {
@@ -39201,7 +39390,7 @@ type CreateSlurmClusterResponse struct {
 
 func (x *CreateSlurmClusterResponse) Reset() {
 	*x = CreateSlurmClusterResponse{}
-	mi := &file_controller_proto_msgTypes[591]
+	mi := &file_controller_proto_msgTypes[592]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39213,7 +39402,7 @@ func (x *CreateSlurmClusterResponse) String() string {
 func (*CreateSlurmClusterResponse) ProtoMessage() {}
 
 func (x *CreateSlurmClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[591]
+	mi := &file_controller_proto_msgTypes[592]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39226,7 +39415,7 @@ func (x *CreateSlurmClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSlurmClusterResponse.ProtoReflect.Descriptor instead.
 func (*CreateSlurmClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{591}
+	return file_controller_proto_rawDescGZIP(), []int{592}
 }
 
 func (x *CreateSlurmClusterResponse) GetSuccess() bool {
@@ -39273,7 +39462,7 @@ type GetSlurmClusterRequest struct {
 
 func (x *GetSlurmClusterRequest) Reset() {
 	*x = GetSlurmClusterRequest{}
-	mi := &file_controller_proto_msgTypes[592]
+	mi := &file_controller_proto_msgTypes[593]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39285,7 +39474,7 @@ func (x *GetSlurmClusterRequest) String() string {
 func (*GetSlurmClusterRequest) ProtoMessage() {}
 
 func (x *GetSlurmClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[592]
+	mi := &file_controller_proto_msgTypes[593]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39298,7 +39487,7 @@ func (x *GetSlurmClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSlurmClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetSlurmClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{592}
+	return file_controller_proto_rawDescGZIP(), []int{593}
 }
 
 func (x *GetSlurmClusterRequest) GetName() string {
@@ -39317,7 +39506,7 @@ type GetSlurmClusterResponse struct {
 
 func (x *GetSlurmClusterResponse) Reset() {
 	*x = GetSlurmClusterResponse{}
-	mi := &file_controller_proto_msgTypes[593]
+	mi := &file_controller_proto_msgTypes[594]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39329,7 +39518,7 @@ func (x *GetSlurmClusterResponse) String() string {
 func (*GetSlurmClusterResponse) ProtoMessage() {}
 
 func (x *GetSlurmClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[593]
+	mi := &file_controller_proto_msgTypes[594]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39342,7 +39531,7 @@ func (x *GetSlurmClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSlurmClusterResponse.ProtoReflect.Descriptor instead.
 func (*GetSlurmClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{593}
+	return file_controller_proto_rawDescGZIP(), []int{594}
 }
 
 func (x *GetSlurmClusterResponse) GetCluster() *SlurmCluster {
@@ -39360,7 +39549,7 @@ type ListSlurmClustersRequest struct {
 
 func (x *ListSlurmClustersRequest) Reset() {
 	*x = ListSlurmClustersRequest{}
-	mi := &file_controller_proto_msgTypes[594]
+	mi := &file_controller_proto_msgTypes[595]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39372,7 +39561,7 @@ func (x *ListSlurmClustersRequest) String() string {
 func (*ListSlurmClustersRequest) ProtoMessage() {}
 
 func (x *ListSlurmClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[594]
+	mi := &file_controller_proto_msgTypes[595]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39385,7 +39574,7 @@ func (x *ListSlurmClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlurmClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListSlurmClustersRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{594}
+	return file_controller_proto_rawDescGZIP(), []int{595}
 }
 
 type ListSlurmClustersResponse struct {
@@ -39397,7 +39586,7 @@ type ListSlurmClustersResponse struct {
 
 func (x *ListSlurmClustersResponse) Reset() {
 	*x = ListSlurmClustersResponse{}
-	mi := &file_controller_proto_msgTypes[595]
+	mi := &file_controller_proto_msgTypes[596]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39409,7 +39598,7 @@ func (x *ListSlurmClustersResponse) String() string {
 func (*ListSlurmClustersResponse) ProtoMessage() {}
 
 func (x *ListSlurmClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[595]
+	mi := &file_controller_proto_msgTypes[596]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39422,7 +39611,7 @@ func (x *ListSlurmClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSlurmClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListSlurmClustersResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{595}
+	return file_controller_proto_rawDescGZIP(), []int{596}
 }
 
 func (x *ListSlurmClustersResponse) GetClusters() []*SlurmCluster {
@@ -39442,7 +39631,7 @@ type DeleteSlurmClusterRequest struct {
 
 func (x *DeleteSlurmClusterRequest) Reset() {
 	*x = DeleteSlurmClusterRequest{}
-	mi := &file_controller_proto_msgTypes[596]
+	mi := &file_controller_proto_msgTypes[597]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39454,7 +39643,7 @@ func (x *DeleteSlurmClusterRequest) String() string {
 func (*DeleteSlurmClusterRequest) ProtoMessage() {}
 
 func (x *DeleteSlurmClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[596]
+	mi := &file_controller_proto_msgTypes[597]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39467,7 +39656,7 @@ func (x *DeleteSlurmClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSlurmClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSlurmClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{596}
+	return file_controller_proto_rawDescGZIP(), []int{597}
 }
 
 func (x *DeleteSlurmClusterRequest) GetName() string {
@@ -39494,7 +39683,7 @@ type DeleteSlurmClusterResponse struct {
 
 func (x *DeleteSlurmClusterResponse) Reset() {
 	*x = DeleteSlurmClusterResponse{}
-	mi := &file_controller_proto_msgTypes[597]
+	mi := &file_controller_proto_msgTypes[598]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39506,7 +39695,7 @@ func (x *DeleteSlurmClusterResponse) String() string {
 func (*DeleteSlurmClusterResponse) ProtoMessage() {}
 
 func (x *DeleteSlurmClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[597]
+	mi := &file_controller_proto_msgTypes[598]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39519,7 +39708,7 @@ func (x *DeleteSlurmClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSlurmClusterResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSlurmClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{597}
+	return file_controller_proto_rawDescGZIP(), []int{598}
 }
 
 func (x *DeleteSlurmClusterResponse) GetSuccess() bool {
@@ -39545,7 +39734,7 @@ type RotateSlurmMungeKeyRequest struct {
 
 func (x *RotateSlurmMungeKeyRequest) Reset() {
 	*x = RotateSlurmMungeKeyRequest{}
-	mi := &file_controller_proto_msgTypes[598]
+	mi := &file_controller_proto_msgTypes[599]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39557,7 +39746,7 @@ func (x *RotateSlurmMungeKeyRequest) String() string {
 func (*RotateSlurmMungeKeyRequest) ProtoMessage() {}
 
 func (x *RotateSlurmMungeKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[598]
+	mi := &file_controller_proto_msgTypes[599]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39570,7 +39759,7 @@ func (x *RotateSlurmMungeKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateSlurmMungeKeyRequest.ProtoReflect.Descriptor instead.
 func (*RotateSlurmMungeKeyRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{598}
+	return file_controller_proto_rawDescGZIP(), []int{599}
 }
 
 func (x *RotateSlurmMungeKeyRequest) GetName() string {
@@ -39591,7 +39780,7 @@ type RotateSlurmMungeKeyResponse struct {
 
 func (x *RotateSlurmMungeKeyResponse) Reset() {
 	*x = RotateSlurmMungeKeyResponse{}
-	mi := &file_controller_proto_msgTypes[599]
+	mi := &file_controller_proto_msgTypes[600]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39603,7 +39792,7 @@ func (x *RotateSlurmMungeKeyResponse) String() string {
 func (*RotateSlurmMungeKeyResponse) ProtoMessage() {}
 
 func (x *RotateSlurmMungeKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[599]
+	mi := &file_controller_proto_msgTypes[600]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39616,7 +39805,7 @@ func (x *RotateSlurmMungeKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RotateSlurmMungeKeyResponse.ProtoReflect.Descriptor instead.
 func (*RotateSlurmMungeKeyResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{599}
+	return file_controller_proto_rawDescGZIP(), []int{600}
 }
 
 func (x *RotateSlurmMungeKeyResponse) GetSuccess() bool {
@@ -39651,7 +39840,7 @@ type DrainSlurmNodeRequest struct {
 
 func (x *DrainSlurmNodeRequest) Reset() {
 	*x = DrainSlurmNodeRequest{}
-	mi := &file_controller_proto_msgTypes[600]
+	mi := &file_controller_proto_msgTypes[601]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39663,7 +39852,7 @@ func (x *DrainSlurmNodeRequest) String() string {
 func (*DrainSlurmNodeRequest) ProtoMessage() {}
 
 func (x *DrainSlurmNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[600]
+	mi := &file_controller_proto_msgTypes[601]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39676,7 +39865,7 @@ func (x *DrainSlurmNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DrainSlurmNodeRequest.ProtoReflect.Descriptor instead.
 func (*DrainSlurmNodeRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{600}
+	return file_controller_proto_rawDescGZIP(), []int{601}
 }
 
 func (x *DrainSlurmNodeRequest) GetName() string {
@@ -39710,7 +39899,7 @@ type DrainSlurmNodeResponse struct {
 
 func (x *DrainSlurmNodeResponse) Reset() {
 	*x = DrainSlurmNodeResponse{}
-	mi := &file_controller_proto_msgTypes[601]
+	mi := &file_controller_proto_msgTypes[602]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39722,7 +39911,7 @@ func (x *DrainSlurmNodeResponse) String() string {
 func (*DrainSlurmNodeResponse) ProtoMessage() {}
 
 func (x *DrainSlurmNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[601]
+	mi := &file_controller_proto_msgTypes[602]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39735,7 +39924,7 @@ func (x *DrainSlurmNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DrainSlurmNodeResponse.ProtoReflect.Descriptor instead.
 func (*DrainSlurmNodeResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{601}
+	return file_controller_proto_rawDescGZIP(), []int{602}
 }
 
 func (x *DrainSlurmNodeResponse) GetSuccess() bool {
@@ -39762,7 +39951,7 @@ type ResumeSlurmNodeRequest struct {
 
 func (x *ResumeSlurmNodeRequest) Reset() {
 	*x = ResumeSlurmNodeRequest{}
-	mi := &file_controller_proto_msgTypes[602]
+	mi := &file_controller_proto_msgTypes[603]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39774,7 +39963,7 @@ func (x *ResumeSlurmNodeRequest) String() string {
 func (*ResumeSlurmNodeRequest) ProtoMessage() {}
 
 func (x *ResumeSlurmNodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[602]
+	mi := &file_controller_proto_msgTypes[603]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39787,7 +39976,7 @@ func (x *ResumeSlurmNodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSlurmNodeRequest.ProtoReflect.Descriptor instead.
 func (*ResumeSlurmNodeRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{602}
+	return file_controller_proto_rawDescGZIP(), []int{603}
 }
 
 func (x *ResumeSlurmNodeRequest) GetName() string {
@@ -39814,7 +40003,7 @@ type ResumeSlurmNodeResponse struct {
 
 func (x *ResumeSlurmNodeResponse) Reset() {
 	*x = ResumeSlurmNodeResponse{}
-	mi := &file_controller_proto_msgTypes[603]
+	mi := &file_controller_proto_msgTypes[604]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39826,7 +40015,7 @@ func (x *ResumeSlurmNodeResponse) String() string {
 func (*ResumeSlurmNodeResponse) ProtoMessage() {}
 
 func (x *ResumeSlurmNodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[603]
+	mi := &file_controller_proto_msgTypes[604]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39839,7 +40028,7 @@ func (x *ResumeSlurmNodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeSlurmNodeResponse.ProtoReflect.Descriptor instead.
 func (*ResumeSlurmNodeResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{603}
+	return file_controller_proto_rawDescGZIP(), []int{604}
 }
 
 func (x *ResumeSlurmNodeResponse) GetSuccess() bool {
@@ -39870,7 +40059,7 @@ type PostgresqlHostVolume struct {
 
 func (x *PostgresqlHostVolume) Reset() {
 	*x = PostgresqlHostVolume{}
-	mi := &file_controller_proto_msgTypes[604]
+	mi := &file_controller_proto_msgTypes[605]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39882,7 +40071,7 @@ func (x *PostgresqlHostVolume) String() string {
 func (*PostgresqlHostVolume) ProtoMessage() {}
 
 func (x *PostgresqlHostVolume) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[604]
+	mi := &file_controller_proto_msgTypes[605]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39895,7 +40084,7 @@ func (x *PostgresqlHostVolume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlHostVolume.ProtoReflect.Descriptor instead.
 func (*PostgresqlHostVolume) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{604}
+	return file_controller_proto_rawDescGZIP(), []int{605}
 }
 
 func (x *PostgresqlHostVolume) GetName() string {
@@ -39958,7 +40147,7 @@ type PostgresqlMemberSpec struct {
 
 func (x *PostgresqlMemberSpec) Reset() {
 	*x = PostgresqlMemberSpec{}
-	mi := &file_controller_proto_msgTypes[605]
+	mi := &file_controller_proto_msgTypes[606]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39970,7 +40159,7 @@ func (x *PostgresqlMemberSpec) String() string {
 func (*PostgresqlMemberSpec) ProtoMessage() {}
 
 func (x *PostgresqlMemberSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[605]
+	mi := &file_controller_proto_msgTypes[606]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39983,7 +40172,7 @@ func (x *PostgresqlMemberSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlMemberSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlMemberSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{605}
+	return file_controller_proto_rawDescGZIP(), []int{606}
 }
 
 func (x *PostgresqlMemberSpec) GetNodeId() string {
@@ -40082,7 +40271,7 @@ type PostgresqlReplicationSpec struct {
 
 func (x *PostgresqlReplicationSpec) Reset() {
 	*x = PostgresqlReplicationSpec{}
-	mi := &file_controller_proto_msgTypes[606]
+	mi := &file_controller_proto_msgTypes[607]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40094,7 +40283,7 @@ func (x *PostgresqlReplicationSpec) String() string {
 func (*PostgresqlReplicationSpec) ProtoMessage() {}
 
 func (x *PostgresqlReplicationSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[606]
+	mi := &file_controller_proto_msgTypes[607]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40107,7 +40296,7 @@ func (x *PostgresqlReplicationSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlReplicationSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlReplicationSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{606}
+	return file_controller_proto_rawDescGZIP(), []int{607}
 }
 
 func (x *PostgresqlReplicationSpec) GetMode() string {
@@ -40144,7 +40333,7 @@ type PostgresqlPatroniSpec struct {
 
 func (x *PostgresqlPatroniSpec) Reset() {
 	*x = PostgresqlPatroniSpec{}
-	mi := &file_controller_proto_msgTypes[607]
+	mi := &file_controller_proto_msgTypes[608]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40156,7 +40345,7 @@ func (x *PostgresqlPatroniSpec) String() string {
 func (*PostgresqlPatroniSpec) ProtoMessage() {}
 
 func (x *PostgresqlPatroniSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[607]
+	mi := &file_controller_proto_msgTypes[608]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40169,7 +40358,7 @@ func (x *PostgresqlPatroniSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlPatroniSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlPatroniSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{607}
+	return file_controller_proto_rawDescGZIP(), []int{608}
 }
 
 func (x *PostgresqlPatroniSpec) GetTtl() int32 {
@@ -40211,7 +40400,7 @@ type PostgresqlVipSpec struct {
 
 func (x *PostgresqlVipSpec) Reset() {
 	*x = PostgresqlVipSpec{}
-	mi := &file_controller_proto_msgTypes[608]
+	mi := &file_controller_proto_msgTypes[609]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40223,7 +40412,7 @@ func (x *PostgresqlVipSpec) String() string {
 func (*PostgresqlVipSpec) ProtoMessage() {}
 
 func (x *PostgresqlVipSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[608]
+	mi := &file_controller_proto_msgTypes[609]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40236,7 +40425,7 @@ func (x *PostgresqlVipSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlVipSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlVipSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{608}
+	return file_controller_proto_rawDescGZIP(), []int{609}
 }
 
 func (x *PostgresqlVipSpec) GetAddress() string {
@@ -40269,7 +40458,7 @@ type PostgresqlRoleSpec struct {
 
 func (x *PostgresqlRoleSpec) Reset() {
 	*x = PostgresqlRoleSpec{}
-	mi := &file_controller_proto_msgTypes[609]
+	mi := &file_controller_proto_msgTypes[610]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40281,7 +40470,7 @@ func (x *PostgresqlRoleSpec) String() string {
 func (*PostgresqlRoleSpec) ProtoMessage() {}
 
 func (x *PostgresqlRoleSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[609]
+	mi := &file_controller_proto_msgTypes[610]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40294,7 +40483,7 @@ func (x *PostgresqlRoleSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlRoleSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlRoleSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{609}
+	return file_controller_proto_rawDescGZIP(), []int{610}
 }
 
 func (x *PostgresqlRoleSpec) GetName() string {
@@ -40350,7 +40539,7 @@ type PostgresqlDatabaseSpec struct {
 
 func (x *PostgresqlDatabaseSpec) Reset() {
 	*x = PostgresqlDatabaseSpec{}
-	mi := &file_controller_proto_msgTypes[610]
+	mi := &file_controller_proto_msgTypes[611]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40362,7 +40551,7 @@ func (x *PostgresqlDatabaseSpec) String() string {
 func (*PostgresqlDatabaseSpec) ProtoMessage() {}
 
 func (x *PostgresqlDatabaseSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[610]
+	mi := &file_controller_proto_msgTypes[611]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40375,7 +40564,7 @@ func (x *PostgresqlDatabaseSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlDatabaseSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlDatabaseSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{610}
+	return file_controller_proto_rawDescGZIP(), []int{611}
 }
 
 func (x *PostgresqlDatabaseSpec) GetName() string {
@@ -40411,7 +40600,7 @@ type PostgresqlPorts struct {
 
 func (x *PostgresqlPorts) Reset() {
 	*x = PostgresqlPorts{}
-	mi := &file_controller_proto_msgTypes[611]
+	mi := &file_controller_proto_msgTypes[612]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40423,7 +40612,7 @@ func (x *PostgresqlPorts) String() string {
 func (*PostgresqlPorts) ProtoMessage() {}
 
 func (x *PostgresqlPorts) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[611]
+	mi := &file_controller_proto_msgTypes[612]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40436,7 +40625,7 @@ func (x *PostgresqlPorts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlPorts.ProtoReflect.Descriptor instead.
 func (*PostgresqlPorts) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{611}
+	return file_controller_proto_rawDescGZIP(), []int{612}
 }
 
 func (x *PostgresqlPorts) GetPostgres() int32 {
@@ -40492,7 +40681,7 @@ type PostgresqlClusterSpec struct {
 
 func (x *PostgresqlClusterSpec) Reset() {
 	*x = PostgresqlClusterSpec{}
-	mi := &file_controller_proto_msgTypes[612]
+	mi := &file_controller_proto_msgTypes[613]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40504,7 +40693,7 @@ func (x *PostgresqlClusterSpec) String() string {
 func (*PostgresqlClusterSpec) ProtoMessage() {}
 
 func (x *PostgresqlClusterSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[612]
+	mi := &file_controller_proto_msgTypes[613]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40517,7 +40706,7 @@ func (x *PostgresqlClusterSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlClusterSpec.ProtoReflect.Descriptor instead.
 func (*PostgresqlClusterSpec) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{612}
+	return file_controller_proto_rawDescGZIP(), []int{613}
 }
 
 func (x *PostgresqlClusterSpec) GetPackage() string {
@@ -40662,7 +40851,7 @@ type PostgresqlClusterStatus struct {
 
 func (x *PostgresqlClusterStatus) Reset() {
 	*x = PostgresqlClusterStatus{}
-	mi := &file_controller_proto_msgTypes[613]
+	mi := &file_controller_proto_msgTypes[614]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40674,7 +40863,7 @@ func (x *PostgresqlClusterStatus) String() string {
 func (*PostgresqlClusterStatus) ProtoMessage() {}
 
 func (x *PostgresqlClusterStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[613]
+	mi := &file_controller_proto_msgTypes[614]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40687,7 +40876,7 @@ func (x *PostgresqlClusterStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlClusterStatus.ProtoReflect.Descriptor instead.
 func (*PostgresqlClusterStatus) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{613}
+	return file_controller_proto_rawDescGZIP(), []int{614}
 }
 
 func (x *PostgresqlClusterStatus) GetPhase() string {
@@ -40786,7 +40975,7 @@ type PostgresqlCluster struct {
 
 func (x *PostgresqlCluster) Reset() {
 	*x = PostgresqlCluster{}
-	mi := &file_controller_proto_msgTypes[614]
+	mi := &file_controller_proto_msgTypes[615]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40798,7 +40987,7 @@ func (x *PostgresqlCluster) String() string {
 func (*PostgresqlCluster) ProtoMessage() {}
 
 func (x *PostgresqlCluster) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[614]
+	mi := &file_controller_proto_msgTypes[615]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40811,7 +41000,7 @@ func (x *PostgresqlCluster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlCluster.ProtoReflect.Descriptor instead.
 func (*PostgresqlCluster) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{614}
+	return file_controller_proto_rawDescGZIP(), []int{615}
 }
 
 func (x *PostgresqlCluster) GetName() string {
@@ -40855,7 +41044,7 @@ type PostgresqlNodePlan struct {
 
 func (x *PostgresqlNodePlan) Reset() {
 	*x = PostgresqlNodePlan{}
-	mi := &file_controller_proto_msgTypes[615]
+	mi := &file_controller_proto_msgTypes[616]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40867,7 +41056,7 @@ func (x *PostgresqlNodePlan) String() string {
 func (*PostgresqlNodePlan) ProtoMessage() {}
 
 func (x *PostgresqlNodePlan) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[615]
+	mi := &file_controller_proto_msgTypes[616]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40880,7 +41069,7 @@ func (x *PostgresqlNodePlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlNodePlan.ProtoReflect.Descriptor instead.
 func (*PostgresqlNodePlan) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{615}
+	return file_controller_proto_rawDescGZIP(), []int{616}
 }
 
 func (x *PostgresqlNodePlan) GetNodeId() string {
@@ -40928,7 +41117,7 @@ type PlanPostgresqlClusterRequest struct {
 
 func (x *PlanPostgresqlClusterRequest) Reset() {
 	*x = PlanPostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[616]
+	mi := &file_controller_proto_msgTypes[617]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40940,7 +41129,7 @@ func (x *PlanPostgresqlClusterRequest) String() string {
 func (*PlanPostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *PlanPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[616]
+	mi := &file_controller_proto_msgTypes[617]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40953,7 +41142,7 @@ func (x *PlanPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanPostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*PlanPostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{616}
+	return file_controller_proto_rawDescGZIP(), []int{617}
 }
 
 func (x *PlanPostgresqlClusterRequest) GetName() string {
@@ -40989,7 +41178,7 @@ type PlanPostgresqlClusterResponse struct {
 
 func (x *PlanPostgresqlClusterResponse) Reset() {
 	*x = PlanPostgresqlClusterResponse{}
-	mi := &file_controller_proto_msgTypes[617]
+	mi := &file_controller_proto_msgTypes[618]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41001,7 +41190,7 @@ func (x *PlanPostgresqlClusterResponse) String() string {
 func (*PlanPostgresqlClusterResponse) ProtoMessage() {}
 
 func (x *PlanPostgresqlClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[617]
+	mi := &file_controller_proto_msgTypes[618]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41014,7 +41203,7 @@ func (x *PlanPostgresqlClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanPostgresqlClusterResponse.ProtoReflect.Descriptor instead.
 func (*PlanPostgresqlClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{617}
+	return file_controller_proto_rawDescGZIP(), []int{618}
 }
 
 func (x *PlanPostgresqlClusterResponse) GetAction() string {
@@ -41091,7 +41280,7 @@ type CreatePostgresqlClusterRequest struct {
 
 func (x *CreatePostgresqlClusterRequest) Reset() {
 	*x = CreatePostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[618]
+	mi := &file_controller_proto_msgTypes[619]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41103,7 +41292,7 @@ func (x *CreatePostgresqlClusterRequest) String() string {
 func (*CreatePostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *CreatePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[618]
+	mi := &file_controller_proto_msgTypes[619]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41116,7 +41305,7 @@ func (x *CreatePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*CreatePostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{618}
+	return file_controller_proto_rawDescGZIP(), []int{619}
 }
 
 func (x *CreatePostgresqlClusterRequest) GetName() string {
@@ -41153,7 +41342,7 @@ type UpdatePostgresqlClusterRequest struct {
 
 func (x *UpdatePostgresqlClusterRequest) Reset() {
 	*x = UpdatePostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[619]
+	mi := &file_controller_proto_msgTypes[620]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41165,7 +41354,7 @@ func (x *UpdatePostgresqlClusterRequest) String() string {
 func (*UpdatePostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *UpdatePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[619]
+	mi := &file_controller_proto_msgTypes[620]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41178,7 +41367,7 @@ func (x *UpdatePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{619}
+	return file_controller_proto_rawDescGZIP(), []int{620}
 }
 
 func (x *UpdatePostgresqlClusterRequest) GetName() string {
@@ -41220,7 +41409,7 @@ type PostgresqlClusterOperationResponse struct {
 
 func (x *PostgresqlClusterOperationResponse) Reset() {
 	*x = PostgresqlClusterOperationResponse{}
-	mi := &file_controller_proto_msgTypes[620]
+	mi := &file_controller_proto_msgTypes[621]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41232,7 +41421,7 @@ func (x *PostgresqlClusterOperationResponse) String() string {
 func (*PostgresqlClusterOperationResponse) ProtoMessage() {}
 
 func (x *PostgresqlClusterOperationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[620]
+	mi := &file_controller_proto_msgTypes[621]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41245,7 +41434,7 @@ func (x *PostgresqlClusterOperationResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use PostgresqlClusterOperationResponse.ProtoReflect.Descriptor instead.
 func (*PostgresqlClusterOperationResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{620}
+	return file_controller_proto_rawDescGZIP(), []int{621}
 }
 
 func (x *PostgresqlClusterOperationResponse) GetCluster() *PostgresqlCluster {
@@ -41279,7 +41468,7 @@ type PostgresqlClusterNameRequest struct {
 
 func (x *PostgresqlClusterNameRequest) Reset() {
 	*x = PostgresqlClusterNameRequest{}
-	mi := &file_controller_proto_msgTypes[621]
+	mi := &file_controller_proto_msgTypes[622]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41291,7 +41480,7 @@ func (x *PostgresqlClusterNameRequest) String() string {
 func (*PostgresqlClusterNameRequest) ProtoMessage() {}
 
 func (x *PostgresqlClusterNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[621]
+	mi := &file_controller_proto_msgTypes[622]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41304,7 +41493,7 @@ func (x *PostgresqlClusterNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlClusterNameRequest.ProtoReflect.Descriptor instead.
 func (*PostgresqlClusterNameRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{621}
+	return file_controller_proto_rawDescGZIP(), []int{622}
 }
 
 func (x *PostgresqlClusterNameRequest) GetName() string {
@@ -41330,7 +41519,7 @@ type GetPostgresqlClusterRequest struct {
 
 func (x *GetPostgresqlClusterRequest) Reset() {
 	*x = GetPostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[622]
+	mi := &file_controller_proto_msgTypes[623]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41342,7 +41531,7 @@ func (x *GetPostgresqlClusterRequest) String() string {
 func (*GetPostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *GetPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[622]
+	mi := &file_controller_proto_msgTypes[623]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41355,7 +41544,7 @@ func (x *GetPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{622}
+	return file_controller_proto_rawDescGZIP(), []int{623}
 }
 
 func (x *GetPostgresqlClusterRequest) GetName() string {
@@ -41374,7 +41563,7 @@ type GetPostgresqlClusterResponse struct {
 
 func (x *GetPostgresqlClusterResponse) Reset() {
 	*x = GetPostgresqlClusterResponse{}
-	mi := &file_controller_proto_msgTypes[623]
+	mi := &file_controller_proto_msgTypes[624]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41386,7 +41575,7 @@ func (x *GetPostgresqlClusterResponse) String() string {
 func (*GetPostgresqlClusterResponse) ProtoMessage() {}
 
 func (x *GetPostgresqlClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[623]
+	mi := &file_controller_proto_msgTypes[624]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41399,7 +41588,7 @@ func (x *GetPostgresqlClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPostgresqlClusterResponse.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{623}
+	return file_controller_proto_rawDescGZIP(), []int{624}
 }
 
 func (x *GetPostgresqlClusterResponse) GetCluster() *PostgresqlCluster {
@@ -41417,7 +41606,7 @@ type ListPostgresqlClustersRequest struct {
 
 func (x *ListPostgresqlClustersRequest) Reset() {
 	*x = ListPostgresqlClustersRequest{}
-	mi := &file_controller_proto_msgTypes[624]
+	mi := &file_controller_proto_msgTypes[625]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41429,7 +41618,7 @@ func (x *ListPostgresqlClustersRequest) String() string {
 func (*ListPostgresqlClustersRequest) ProtoMessage() {}
 
 func (x *ListPostgresqlClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[624]
+	mi := &file_controller_proto_msgTypes[625]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41442,7 +41631,7 @@ func (x *ListPostgresqlClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostgresqlClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlClustersRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{624}
+	return file_controller_proto_rawDescGZIP(), []int{625}
 }
 
 type ListPostgresqlClustersResponse struct {
@@ -41454,7 +41643,7 @@ type ListPostgresqlClustersResponse struct {
 
 func (x *ListPostgresqlClustersResponse) Reset() {
 	*x = ListPostgresqlClustersResponse{}
-	mi := &file_controller_proto_msgTypes[625]
+	mi := &file_controller_proto_msgTypes[626]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41466,7 +41655,7 @@ func (x *ListPostgresqlClustersResponse) String() string {
 func (*ListPostgresqlClustersResponse) ProtoMessage() {}
 
 func (x *ListPostgresqlClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[625]
+	mi := &file_controller_proto_msgTypes[626]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41479,7 +41668,7 @@ func (x *ListPostgresqlClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostgresqlClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlClustersResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{625}
+	return file_controller_proto_rawDescGZIP(), []int{626}
 }
 
 func (x *ListPostgresqlClustersResponse) GetClusters() []*PostgresqlCluster {
@@ -41503,7 +41692,7 @@ type DeletePostgresqlClusterRequest struct {
 
 func (x *DeletePostgresqlClusterRequest) Reset() {
 	*x = DeletePostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[626]
+	mi := &file_controller_proto_msgTypes[627]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41515,7 +41704,7 @@ func (x *DeletePostgresqlClusterRequest) String() string {
 func (*DeletePostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *DeletePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[626]
+	mi := &file_controller_proto_msgTypes[627]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41528,7 +41717,7 @@ func (x *DeletePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeletePostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*DeletePostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{626}
+	return file_controller_proto_rawDescGZIP(), []int{627}
 }
 
 func (x *DeletePostgresqlClusterRequest) GetName() string {
@@ -41575,7 +41764,7 @@ type ScalePostgresqlClusterRequest struct {
 
 func (x *ScalePostgresqlClusterRequest) Reset() {
 	*x = ScalePostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[627]
+	mi := &file_controller_proto_msgTypes[628]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41587,7 +41776,7 @@ func (x *ScalePostgresqlClusterRequest) String() string {
 func (*ScalePostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *ScalePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[627]
+	mi := &file_controller_proto_msgTypes[628]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41600,7 +41789,7 @@ func (x *ScalePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScalePostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*ScalePostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{627}
+	return file_controller_proto_rawDescGZIP(), []int{628}
 }
 
 func (x *ScalePostgresqlClusterRequest) GetName() string {
@@ -41652,7 +41841,7 @@ type ReplacePostgresqlMemberRequest struct {
 
 func (x *ReplacePostgresqlMemberRequest) Reset() {
 	*x = ReplacePostgresqlMemberRequest{}
-	mi := &file_controller_proto_msgTypes[628]
+	mi := &file_controller_proto_msgTypes[629]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41664,7 +41853,7 @@ func (x *ReplacePostgresqlMemberRequest) String() string {
 func (*ReplacePostgresqlMemberRequest) ProtoMessage() {}
 
 func (x *ReplacePostgresqlMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[628]
+	mi := &file_controller_proto_msgTypes[629]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41677,7 +41866,7 @@ func (x *ReplacePostgresqlMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplacePostgresqlMemberRequest.ProtoReflect.Descriptor instead.
 func (*ReplacePostgresqlMemberRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{628}
+	return file_controller_proto_rawDescGZIP(), []int{629}
 }
 
 func (x *ReplacePostgresqlMemberRequest) GetName() string {
@@ -41726,7 +41915,7 @@ type ReinitPostgresqlMemberRequest struct {
 
 func (x *ReinitPostgresqlMemberRequest) Reset() {
 	*x = ReinitPostgresqlMemberRequest{}
-	mi := &file_controller_proto_msgTypes[629]
+	mi := &file_controller_proto_msgTypes[630]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41738,7 +41927,7 @@ func (x *ReinitPostgresqlMemberRequest) String() string {
 func (*ReinitPostgresqlMemberRequest) ProtoMessage() {}
 
 func (x *ReinitPostgresqlMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[629]
+	mi := &file_controller_proto_msgTypes[630]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41751,7 +41940,7 @@ func (x *ReinitPostgresqlMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReinitPostgresqlMemberRequest.ProtoReflect.Descriptor instead.
 func (*ReinitPostgresqlMemberRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{629}
+	return file_controller_proto_rawDescGZIP(), []int{630}
 }
 
 func (x *ReinitPostgresqlMemberRequest) GetName() string {
@@ -41791,7 +41980,7 @@ type UpgradePostgresqlClusterRequest struct {
 
 func (x *UpgradePostgresqlClusterRequest) Reset() {
 	*x = UpgradePostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[630]
+	mi := &file_controller_proto_msgTypes[631]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41803,7 +41992,7 @@ func (x *UpgradePostgresqlClusterRequest) String() string {
 func (*UpgradePostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *UpgradePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[630]
+	mi := &file_controller_proto_msgTypes[631]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41816,7 +42005,7 @@ func (x *UpgradePostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpgradePostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*UpgradePostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{630}
+	return file_controller_proto_rawDescGZIP(), []int{631}
 }
 
 func (x *UpgradePostgresqlClusterRequest) GetName() string {
@@ -41859,7 +42048,7 @@ type SwitchoverPostgresqlClusterRequest struct {
 
 func (x *SwitchoverPostgresqlClusterRequest) Reset() {
 	*x = SwitchoverPostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[631]
+	mi := &file_controller_proto_msgTypes[632]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41871,7 +42060,7 @@ func (x *SwitchoverPostgresqlClusterRequest) String() string {
 func (*SwitchoverPostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *SwitchoverPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[631]
+	mi := &file_controller_proto_msgTypes[632]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41884,7 +42073,7 @@ func (x *SwitchoverPostgresqlClusterRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use SwitchoverPostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*SwitchoverPostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{631}
+	return file_controller_proto_rawDescGZIP(), []int{632}
 }
 
 func (x *SwitchoverPostgresqlClusterRequest) GetName() string {
@@ -41920,7 +42109,7 @@ type FailoverPostgresqlClusterRequest struct {
 
 func (x *FailoverPostgresqlClusterRequest) Reset() {
 	*x = FailoverPostgresqlClusterRequest{}
-	mi := &file_controller_proto_msgTypes[632]
+	mi := &file_controller_proto_msgTypes[633]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41932,7 +42121,7 @@ func (x *FailoverPostgresqlClusterRequest) String() string {
 func (*FailoverPostgresqlClusterRequest) ProtoMessage() {}
 
 func (x *FailoverPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[632]
+	mi := &file_controller_proto_msgTypes[633]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41945,7 +42134,7 @@ func (x *FailoverPostgresqlClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FailoverPostgresqlClusterRequest.ProtoReflect.Descriptor instead.
 func (*FailoverPostgresqlClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{632}
+	return file_controller_proto_rawDescGZIP(), []int{633}
 }
 
 func (x *FailoverPostgresqlClusterRequest) GetName() string {
@@ -41987,7 +42176,7 @@ type SetPostgresqlMaintenanceRequest struct {
 
 func (x *SetPostgresqlMaintenanceRequest) Reset() {
 	*x = SetPostgresqlMaintenanceRequest{}
-	mi := &file_controller_proto_msgTypes[633]
+	mi := &file_controller_proto_msgTypes[634]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41999,7 +42188,7 @@ func (x *SetPostgresqlMaintenanceRequest) String() string {
 func (*SetPostgresqlMaintenanceRequest) ProtoMessage() {}
 
 func (x *SetPostgresqlMaintenanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[633]
+	mi := &file_controller_proto_msgTypes[634]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42012,7 +42201,7 @@ func (x *SetPostgresqlMaintenanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPostgresqlMaintenanceRequest.ProtoReflect.Descriptor instead.
 func (*SetPostgresqlMaintenanceRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{633}
+	return file_controller_proto_rawDescGZIP(), []int{634}
 }
 
 func (x *SetPostgresqlMaintenanceRequest) GetName() string {
@@ -42059,7 +42248,7 @@ type PostgresqlMemberHealth struct {
 
 func (x *PostgresqlMemberHealth) Reset() {
 	*x = PostgresqlMemberHealth{}
-	mi := &file_controller_proto_msgTypes[634]
+	mi := &file_controller_proto_msgTypes[635]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42071,7 +42260,7 @@ func (x *PostgresqlMemberHealth) String() string {
 func (*PostgresqlMemberHealth) ProtoMessage() {}
 
 func (x *PostgresqlMemberHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[634]
+	mi := &file_controller_proto_msgTypes[635]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42084,7 +42273,7 @@ func (x *PostgresqlMemberHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlMemberHealth.ProtoReflect.Descriptor instead.
 func (*PostgresqlMemberHealth) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{634}
+	return file_controller_proto_rawDescGZIP(), []int{635}
 }
 
 func (x *PostgresqlMemberHealth) GetNodeId() string {
@@ -42195,7 +42384,7 @@ type GetPostgresqlClusterHealthResponse struct {
 
 func (x *GetPostgresqlClusterHealthResponse) Reset() {
 	*x = GetPostgresqlClusterHealthResponse{}
-	mi := &file_controller_proto_msgTypes[635]
+	mi := &file_controller_proto_msgTypes[636]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42207,7 +42396,7 @@ func (x *GetPostgresqlClusterHealthResponse) String() string {
 func (*GetPostgresqlClusterHealthResponse) ProtoMessage() {}
 
 func (x *GetPostgresqlClusterHealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[635]
+	mi := &file_controller_proto_msgTypes[636]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42220,7 +42409,7 @@ func (x *GetPostgresqlClusterHealthResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetPostgresqlClusterHealthResponse.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlClusterHealthResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{635}
+	return file_controller_proto_rawDescGZIP(), []int{636}
 }
 
 func (x *GetPostgresqlClusterHealthResponse) GetOverallHealth() string {
@@ -42289,7 +42478,7 @@ type ListPostgresqlClusterEventsRequest struct {
 
 func (x *ListPostgresqlClusterEventsRequest) Reset() {
 	*x = ListPostgresqlClusterEventsRequest{}
-	mi := &file_controller_proto_msgTypes[636]
+	mi := &file_controller_proto_msgTypes[637]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42301,7 +42490,7 @@ func (x *ListPostgresqlClusterEventsRequest) String() string {
 func (*ListPostgresqlClusterEventsRequest) ProtoMessage() {}
 
 func (x *ListPostgresqlClusterEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[636]
+	mi := &file_controller_proto_msgTypes[637]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42314,7 +42503,7 @@ func (x *ListPostgresqlClusterEventsRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListPostgresqlClusterEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlClusterEventsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{636}
+	return file_controller_proto_rawDescGZIP(), []int{637}
 }
 
 func (x *ListPostgresqlClusterEventsRequest) GetName() string {
@@ -42347,7 +42536,7 @@ type PostgresqlClusterEvent struct {
 
 func (x *PostgresqlClusterEvent) Reset() {
 	*x = PostgresqlClusterEvent{}
-	mi := &file_controller_proto_msgTypes[637]
+	mi := &file_controller_proto_msgTypes[638]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42359,7 +42548,7 @@ func (x *PostgresqlClusterEvent) String() string {
 func (*PostgresqlClusterEvent) ProtoMessage() {}
 
 func (x *PostgresqlClusterEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[637]
+	mi := &file_controller_proto_msgTypes[638]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42372,7 +42561,7 @@ func (x *PostgresqlClusterEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlClusterEvent.ProtoReflect.Descriptor instead.
 func (*PostgresqlClusterEvent) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{637}
+	return file_controller_proto_rawDescGZIP(), []int{638}
 }
 
 func (x *PostgresqlClusterEvent) GetId() int64 {
@@ -42433,7 +42622,7 @@ type ListPostgresqlClusterEventsResponse struct {
 
 func (x *ListPostgresqlClusterEventsResponse) Reset() {
 	*x = ListPostgresqlClusterEventsResponse{}
-	mi := &file_controller_proto_msgTypes[638]
+	mi := &file_controller_proto_msgTypes[639]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42445,7 +42634,7 @@ func (x *ListPostgresqlClusterEventsResponse) String() string {
 func (*ListPostgresqlClusterEventsResponse) ProtoMessage() {}
 
 func (x *ListPostgresqlClusterEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[638]
+	mi := &file_controller_proto_msgTypes[639]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42458,7 +42647,7 @@ func (x *ListPostgresqlClusterEventsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListPostgresqlClusterEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlClusterEventsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{638}
+	return file_controller_proto_rawDescGZIP(), []int{639}
 }
 
 func (x *ListPostgresqlClusterEventsResponse) GetEvents() []*PostgresqlClusterEvent {
@@ -42484,7 +42673,7 @@ type PostgresqlOperationStep struct {
 
 func (x *PostgresqlOperationStep) Reset() {
 	*x = PostgresqlOperationStep{}
-	mi := &file_controller_proto_msgTypes[639]
+	mi := &file_controller_proto_msgTypes[640]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42496,7 +42685,7 @@ func (x *PostgresqlOperationStep) String() string {
 func (*PostgresqlOperationStep) ProtoMessage() {}
 
 func (x *PostgresqlOperationStep) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[639]
+	mi := &file_controller_proto_msgTypes[640]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42509,7 +42698,7 @@ func (x *PostgresqlOperationStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlOperationStep.ProtoReflect.Descriptor instead.
 func (*PostgresqlOperationStep) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{639}
+	return file_controller_proto_rawDescGZIP(), []int{640}
 }
 
 func (x *PostgresqlOperationStep) GetIndex() int32 {
@@ -42579,7 +42768,7 @@ type PostgresqlOperation struct {
 
 func (x *PostgresqlOperation) Reset() {
 	*x = PostgresqlOperation{}
-	mi := &file_controller_proto_msgTypes[640]
+	mi := &file_controller_proto_msgTypes[641]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42591,7 +42780,7 @@ func (x *PostgresqlOperation) String() string {
 func (*PostgresqlOperation) ProtoMessage() {}
 
 func (x *PostgresqlOperation) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[640]
+	mi := &file_controller_proto_msgTypes[641]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42604,7 +42793,7 @@ func (x *PostgresqlOperation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlOperation.ProtoReflect.Descriptor instead.
 func (*PostgresqlOperation) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{640}
+	return file_controller_proto_rawDescGZIP(), []int{641}
 }
 
 func (x *PostgresqlOperation) GetId() string {
@@ -42679,7 +42868,7 @@ type GetPostgresqlOperationRequest struct {
 
 func (x *GetPostgresqlOperationRequest) Reset() {
 	*x = GetPostgresqlOperationRequest{}
-	mi := &file_controller_proto_msgTypes[641]
+	mi := &file_controller_proto_msgTypes[642]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42691,7 +42880,7 @@ func (x *GetPostgresqlOperationRequest) String() string {
 func (*GetPostgresqlOperationRequest) ProtoMessage() {}
 
 func (x *GetPostgresqlOperationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[641]
+	mi := &file_controller_proto_msgTypes[642]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42704,7 +42893,7 @@ func (x *GetPostgresqlOperationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPostgresqlOperationRequest.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlOperationRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{641}
+	return file_controller_proto_rawDescGZIP(), []int{642}
 }
 
 func (x *GetPostgresqlOperationRequest) GetId() string {
@@ -42723,7 +42912,7 @@ type GetPostgresqlOperationResponse struct {
 
 func (x *GetPostgresqlOperationResponse) Reset() {
 	*x = GetPostgresqlOperationResponse{}
-	mi := &file_controller_proto_msgTypes[642]
+	mi := &file_controller_proto_msgTypes[643]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42735,7 +42924,7 @@ func (x *GetPostgresqlOperationResponse) String() string {
 func (*GetPostgresqlOperationResponse) ProtoMessage() {}
 
 func (x *GetPostgresqlOperationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[642]
+	mi := &file_controller_proto_msgTypes[643]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42748,7 +42937,7 @@ func (x *GetPostgresqlOperationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPostgresqlOperationResponse.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlOperationResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{642}
+	return file_controller_proto_rawDescGZIP(), []int{643}
 }
 
 func (x *GetPostgresqlOperationResponse) GetOperation() *PostgresqlOperation {
@@ -42767,7 +42956,7 @@ type ListPostgresqlOperationsRequest struct {
 
 func (x *ListPostgresqlOperationsRequest) Reset() {
 	*x = ListPostgresqlOperationsRequest{}
-	mi := &file_controller_proto_msgTypes[643]
+	mi := &file_controller_proto_msgTypes[644]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42779,7 +42968,7 @@ func (x *ListPostgresqlOperationsRequest) String() string {
 func (*ListPostgresqlOperationsRequest) ProtoMessage() {}
 
 func (x *ListPostgresqlOperationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[643]
+	mi := &file_controller_proto_msgTypes[644]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42792,7 +42981,7 @@ func (x *ListPostgresqlOperationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostgresqlOperationsRequest.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlOperationsRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{643}
+	return file_controller_proto_rawDescGZIP(), []int{644}
 }
 
 func (x *ListPostgresqlOperationsRequest) GetClusterName() string {
@@ -42811,7 +43000,7 @@ type ListPostgresqlOperationsResponse struct {
 
 func (x *ListPostgresqlOperationsResponse) Reset() {
 	*x = ListPostgresqlOperationsResponse{}
-	mi := &file_controller_proto_msgTypes[644]
+	mi := &file_controller_proto_msgTypes[645]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42823,7 +43012,7 @@ func (x *ListPostgresqlOperationsResponse) String() string {
 func (*ListPostgresqlOperationsResponse) ProtoMessage() {}
 
 func (x *ListPostgresqlOperationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[644]
+	mi := &file_controller_proto_msgTypes[645]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42836,7 +43025,7 @@ func (x *ListPostgresqlOperationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPostgresqlOperationsResponse.ProtoReflect.Descriptor instead.
 func (*ListPostgresqlOperationsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{644}
+	return file_controller_proto_rawDescGZIP(), []int{645}
 }
 
 func (x *ListPostgresqlOperationsResponse) GetOperations() []*PostgresqlOperation {
@@ -42856,7 +43045,7 @@ type PostgresqlRoleCredential struct {
 
 func (x *PostgresqlRoleCredential) Reset() {
 	*x = PostgresqlRoleCredential{}
-	mi := &file_controller_proto_msgTypes[645]
+	mi := &file_controller_proto_msgTypes[646]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42868,7 +43057,7 @@ func (x *PostgresqlRoleCredential) String() string {
 func (*PostgresqlRoleCredential) ProtoMessage() {}
 
 func (x *PostgresqlRoleCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[645]
+	mi := &file_controller_proto_msgTypes[646]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42881,7 +43070,7 @@ func (x *PostgresqlRoleCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PostgresqlRoleCredential.ProtoReflect.Descriptor instead.
 func (*PostgresqlRoleCredential) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{645}
+	return file_controller_proto_rawDescGZIP(), []int{646}
 }
 
 func (x *PostgresqlRoleCredential) GetRole() string {
@@ -42915,7 +43104,7 @@ type GetPostgresqlClusterCredentialsResponse struct {
 
 func (x *GetPostgresqlClusterCredentialsResponse) Reset() {
 	*x = GetPostgresqlClusterCredentialsResponse{}
-	mi := &file_controller_proto_msgTypes[646]
+	mi := &file_controller_proto_msgTypes[647]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42927,7 +43116,7 @@ func (x *GetPostgresqlClusterCredentialsResponse) String() string {
 func (*GetPostgresqlClusterCredentialsResponse) ProtoMessage() {}
 
 func (x *GetPostgresqlClusterCredentialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[646]
+	mi := &file_controller_proto_msgTypes[647]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42940,7 +43129,7 @@ func (x *GetPostgresqlClusterCredentialsResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetPostgresqlClusterCredentialsResponse.ProtoReflect.Descriptor instead.
 func (*GetPostgresqlClusterCredentialsResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{646}
+	return file_controller_proto_rawDescGZIP(), []int{647}
 }
 
 func (x *GetPostgresqlClusterCredentialsResponse) GetSuperuser() string {
@@ -42999,7 +43188,7 @@ type ConvertVmStorageRequest struct {
 
 func (x *ConvertVmStorageRequest) Reset() {
 	*x = ConvertVmStorageRequest{}
-	mi := &file_controller_proto_msgTypes[647]
+	mi := &file_controller_proto_msgTypes[648]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43011,7 +43200,7 @@ func (x *ConvertVmStorageRequest) String() string {
 func (*ConvertVmStorageRequest) ProtoMessage() {}
 
 func (x *ConvertVmStorageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[647]
+	mi := &file_controller_proto_msgTypes[648]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43024,7 +43213,7 @@ func (x *ConvertVmStorageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertVmStorageRequest.ProtoReflect.Descriptor instead.
 func (*ConvertVmStorageRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{647}
+	return file_controller_proto_rawDescGZIP(), []int{648}
 }
 
 func (x *ConvertVmStorageRequest) GetVm() string {
@@ -43063,7 +43252,7 @@ type ConvertVmStorageResponse struct {
 
 func (x *ConvertVmStorageResponse) Reset() {
 	*x = ConvertVmStorageResponse{}
-	mi := &file_controller_proto_msgTypes[648]
+	mi := &file_controller_proto_msgTypes[649]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43075,7 +43264,7 @@ func (x *ConvertVmStorageResponse) String() string {
 func (*ConvertVmStorageResponse) ProtoMessage() {}
 
 func (x *ConvertVmStorageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[648]
+	mi := &file_controller_proto_msgTypes[649]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43088,7 +43277,7 @@ func (x *ConvertVmStorageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertVmStorageResponse.ProtoReflect.Descriptor instead.
 func (*ConvertVmStorageResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{648}
+	return file_controller_proto_rawDescGZIP(), []int{649}
 }
 
 func (x *ConvertVmStorageResponse) GetSuccess() bool {
@@ -43148,7 +43337,7 @@ type CopyVolumeToClusterRequest struct {
 
 func (x *CopyVolumeToClusterRequest) Reset() {
 	*x = CopyVolumeToClusterRequest{}
-	mi := &file_controller_proto_msgTypes[649]
+	mi := &file_controller_proto_msgTypes[650]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43160,7 +43349,7 @@ func (x *CopyVolumeToClusterRequest) String() string {
 func (*CopyVolumeToClusterRequest) ProtoMessage() {}
 
 func (x *CopyVolumeToClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[649]
+	mi := &file_controller_proto_msgTypes[650]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43173,7 +43362,7 @@ func (x *CopyVolumeToClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyVolumeToClusterRequest.ProtoReflect.Descriptor instead.
 func (*CopyVolumeToClusterRequest) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{649}
+	return file_controller_proto_rawDescGZIP(), []int{650}
 }
 
 func (x *CopyVolumeToClusterRequest) GetName() string {
@@ -43217,7 +43406,7 @@ type CopyVolumeToClusterResponse struct {
 
 func (x *CopyVolumeToClusterResponse) Reset() {
 	*x = CopyVolumeToClusterResponse{}
-	mi := &file_controller_proto_msgTypes[650]
+	mi := &file_controller_proto_msgTypes[651]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43229,7 +43418,7 @@ func (x *CopyVolumeToClusterResponse) String() string {
 func (*CopyVolumeToClusterResponse) ProtoMessage() {}
 
 func (x *CopyVolumeToClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controller_proto_msgTypes[650]
+	mi := &file_controller_proto_msgTypes[651]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43242,7 +43431,7 @@ func (x *CopyVolumeToClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CopyVolumeToClusterResponse.ProtoReflect.Descriptor instead.
 func (*CopyVolumeToClusterResponse) Descriptor() ([]byte, []int) {
-	return file_controller_proto_rawDescGZIP(), []int{650}
+	return file_controller_proto_rawDescGZIP(), []int{651}
 }
 
 func (x *CopyVolumeToClusterResponse) GetSuccess() bool {
@@ -45253,7 +45442,7 @@ const file_controller_proto_rawDesc = "" +
 	"\x11CephMirroringSpec\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
 	"\x04mode\x18\x02 \x01(\tR\x04mode\x12!\n" +
-	"\fpeer_cluster\x18\x03 \x01(\tR\vpeerCluster\"\xbb\x02\n" +
+	"\fpeer_cluster\x18\x03 \x01(\tR\vpeerCluster\"\xbe\x05\n" +
 	"\fCephPoolSpec\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vapplication\x18\x02 \x01(\tR\vapplication\x12\x12\n" +
@@ -45267,7 +45456,27 @@ const file_controller_proto_rawDesc = "" +
 	"quotaBytes\x12\x1b\n" +
 	"\tpool_type\x18\t \x01(\tR\bpoolType\x12'\n" +
 	"\x0ferasure_profile\x18\n" +
-	" \x01(\tR\x0eerasureProfile\"\xe3\x01\n" +
+	" \x01(\tR\x0eerasureProfile\x129\n" +
+	"\x16allow_ec_optimizations\x18\v \x01(\bH\x00R\x14allowEcOptimizations\x88\x01\x01\x123\n" +
+	"\x13allow_ec_overwrites\x18\f \x01(\bH\x01R\x11allowEcOverwrites\x88\x01\x01\x12\x17\n" +
+	"\x04bulk\x18\r \x01(\bH\x02R\x04bulk\x88\x01\x01\x12*\n" +
+	"\x11pg_autoscale_mode\x18\x0e \x01(\tR\x0fpgAutoscaleMode\x123\n" +
+	"\x15compression_algorithm\x18\x0f \x01(\tR\x14compressionAlgorithm\x12*\n" +
+	"\x11target_size_bytes\x18\x10 \x01(\x03R\x0ftargetSizeBytes\x12/\n" +
+	"\x14target_size_ratio_bp\x18\x11 \x01(\x05R\x11targetSizeRatioBpB\x19\n" +
+	"\x17_allow_ec_optimizationsB\x16\n" +
+	"\x14_allow_ec_overwritesB\a\n" +
+	"\x05_bulk\"\xff\x01\n" +
+	"\x16CephErasureProfileSpec\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06plugin\x18\x02 \x01(\tR\x06plugin\x12\f\n" +
+	"\x01k\x18\x03 \x01(\x05R\x01k\x12\f\n" +
+	"\x01m\x18\x04 \x01(\x05R\x01m\x12\x1f\n" +
+	"\vstripe_unit\x18\x05 \x01(\x05R\n" +
+	"stripeUnit\x120\n" +
+	"\x14crush_failure_domain\x18\x06 \x01(\tR\x12crushFailureDomain\x12,\n" +
+	"\x12crush_device_class\x18\a \x01(\tR\x10crushDeviceClass\x12\x1c\n" +
+	"\ttechnique\x18\b \x01(\tR\ttechnique\"\xe3\x01\n" +
 	"\x10CephRecoverySpec\x12#\n" +
 	"\rmax_backfills\x18\x01 \x01(\x05R\fmaxBackfills\x12.\n" +
 	"\x13recovery_max_active\x18\x02 \x01(\x05R\x11recoveryMaxActive\x12(\n" +
@@ -45289,7 +45498,7 @@ const file_controller_proto_rawDesc = "" +
 	"\bprovider\x18\x06 \x01(\tR\bprovider\x12\x15\n" +
 	"\x06ui_url\x18\a \x01(\tR\x05uiUrl\x12\x18\n" +
 	"\aclients\x18\b \x03(\tR\aclients\x12=\n" +
-	"\x05croit\x18\t \x01(\v2'.kcore.controller.CephExternalCroitSpecR\x05croit\"\xe3\x05\n" +
+	"\x05croit\x18\t \x01(\v2'.kcore.controller.CephExternalCroitSpecR\x05croit\"\x94\a\n" +
 	"\x0fCephClusterSpec\x12\x12\n" +
 	"\x04fsid\x18\x01 \x01(\tR\x04fsid\x12%\n" +
 	"\x0epublic_network\x18\x02 \x01(\tR\rpublicNetwork\x12'\n" +
@@ -45310,7 +45519,10 @@ const file_controller_proto_rawDesc = "" +
 	"\bexternal\x18\x0f \x01(\v2\".kcore.controller.CephExternalSpecR\bexternal\x12%\n" +
 	"\x0efailure_domain\x18\x10 \x01(\tR\rfailureDomain\x12\x18\n" +
 	"\astretch\x18\x11 \x01(\bR\astretch\x12A\n" +
-	"\tmirroring\x18\x12 \x01(\v2#.kcore.controller.CephMirroringSpecR\tmirroring\">\n" +
+	"\tmirroring\x18\x12 \x01(\v2#.kcore.controller.CephMirroringSpecR\tmirroring\x12S\n" +
+	"\x10erasure_profiles\x18\x13 \x03(\v2(.kcore.controller.CephErasureProfileSpecR\x0ferasureProfiles\x12=\n" +
+	"\x18ec_optimizations_default\x18\x14 \x01(\bH\x00R\x16ecOptimizationsDefault\x88\x01\x01B\x1b\n" +
+	"\x19_ec_optimizations_default\">\n" +
 	"\x10CephPgStateCount\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\x05R\x05count\"[\n" +
@@ -47051,7 +47263,7 @@ func file_controller_proto_rawDescGZIP() []byte {
 }
 
 var file_controller_proto_enumTypes = make([]protoimpl.EnumInfo, 25)
-var file_controller_proto_msgTypes = make([]protoimpl.MessageInfo, 660)
+var file_controller_proto_msgTypes = make([]protoimpl.MessageInfo, 661)
 var file_controller_proto_goTypes = []any{
 	(StorageBackendType)(0),                         // 0: kcore.controller.StorageBackendType
 	(WorkloadKind)(0),                               // 1: kcore.controller.WorkloadKind
@@ -47463,284 +47675,285 @@ var file_controller_proto_goTypes = []any{
 	(*CephClusterNodeSpec)(nil),                     // 407: kcore.controller.CephClusterNodeSpec
 	(*CephMirroringSpec)(nil),                       // 408: kcore.controller.CephMirroringSpec
 	(*CephPoolSpec)(nil),                            // 409: kcore.controller.CephPoolSpec
-	(*CephRecoverySpec)(nil),                        // 410: kcore.controller.CephRecoverySpec
-	(*CephExternalCroitSpec)(nil),                   // 411: kcore.controller.CephExternalCroitSpec
-	(*CephExternalSpec)(nil),                        // 412: kcore.controller.CephExternalSpec
-	(*CephClusterSpec)(nil),                         // 413: kcore.controller.CephClusterSpec
-	(*CephPgStateCount)(nil),                        // 414: kcore.controller.CephPgStateCount
-	(*CephHealthCheck)(nil),                         // 415: kcore.controller.CephHealthCheck
-	(*CephTypedHealth)(nil),                         // 416: kcore.controller.CephTypedHealth
-	(*CephClusterStatus)(nil),                       // 417: kcore.controller.CephClusterStatus
-	(*CephCluster)(nil),                             // 418: kcore.controller.CephCluster
-	(*PlanCephClusterRequest)(nil),                  // 419: kcore.controller.PlanCephClusterRequest
-	(*CephNodePlanResult)(nil),                      // 420: kcore.controller.CephNodePlanResult
-	(*PlanCephClusterResponse)(nil),                 // 421: kcore.controller.PlanCephClusterResponse
-	(*CreateCephClusterRequest)(nil),                // 422: kcore.controller.CreateCephClusterRequest
-	(*CreateCephClusterResponse)(nil),               // 423: kcore.controller.CreateCephClusterResponse
-	(*GetCephClusterRequest)(nil),                   // 424: kcore.controller.GetCephClusterRequest
-	(*GetCephClusterResponse)(nil),                  // 425: kcore.controller.GetCephClusterResponse
-	(*ListCephClustersRequest)(nil),                 // 426: kcore.controller.ListCephClustersRequest
-	(*ListCephClustersResponse)(nil),                // 427: kcore.controller.ListCephClustersResponse
-	(*DeleteCephClusterRequest)(nil),                // 428: kcore.controller.DeleteCephClusterRequest
-	(*DeleteCephClusterResponse)(nil),               // 429: kcore.controller.DeleteCephClusterResponse
-	(*GetCephClusterCapacityRequest)(nil),           // 430: kcore.controller.GetCephClusterCapacityRequest
-	(*GetCephClusterCapacityResponse)(nil),          // 431: kcore.controller.GetCephClusterCapacityResponse
-	(*GetCephDashboardCredentialsRequest)(nil),      // 432: kcore.controller.GetCephDashboardCredentialsRequest
-	(*GetCephDashboardCredentialsResponse)(nil),     // 433: kcore.controller.GetCephDashboardCredentialsResponse
-	(*SetCephDashboardCredentialsRequest)(nil),      // 434: kcore.controller.SetCephDashboardCredentialsRequest
-	(*SetCephDashboardCredentialsResponse)(nil),     // 435: kcore.controller.SetCephDashboardCredentialsResponse
-	(*FinalizeCephOsdReleaseRequest)(nil),           // 436: kcore.controller.FinalizeCephOsdReleaseRequest
-	(*FinalizeCephOsdReleaseResponse)(nil),          // 437: kcore.controller.FinalizeCephOsdReleaseResponse
-	(*RotateCephMonKeyRequest)(nil),                 // 438: kcore.controller.RotateCephMonKeyRequest
-	(*RotateCephMonKeyResponse)(nil),                // 439: kcore.controller.RotateCephMonKeyResponse
-	(*RotateCephOsdDmcryptRequest)(nil),             // 440: kcore.controller.RotateCephOsdDmcryptRequest
-	(*RotateCephOsdDmcryptResponse)(nil),            // 441: kcore.controller.RotateCephOsdDmcryptResponse
-	(*VolumeTrashEntry)(nil),                        // 442: kcore.controller.VolumeTrashEntry
-	(*ListVolumeTrashRequest)(nil),                  // 443: kcore.controller.ListVolumeTrashRequest
-	(*ListVolumeTrashResponse)(nil),                 // 444: kcore.controller.ListVolumeTrashResponse
-	(*PurgeVolumeTrashRequest)(nil),                 // 445: kcore.controller.PurgeVolumeTrashRequest
-	(*PurgeVolumeTrashResponse)(nil),                // 446: kcore.controller.PurgeVolumeTrashResponse
-	(*CephDeviceClassCapacity)(nil),                 // 447: kcore.controller.CephDeviceClassCapacity
-	(*CephPoolCapacity)(nil),                        // 448: kcore.controller.CephPoolCapacity
-	(*SharedFilesystemClientSpec)(nil),              // 449: kcore.controller.SharedFilesystemClientSpec
-	(*SharedFilesystemSpec)(nil),                    // 450: kcore.controller.SharedFilesystemSpec
-	(*SharedFilesystemStatus)(nil),                  // 451: kcore.controller.SharedFilesystemStatus
-	(*SharedFilesystem)(nil),                        // 452: kcore.controller.SharedFilesystem
-	(*CreateSharedFilesystemRequest)(nil),           // 453: kcore.controller.CreateSharedFilesystemRequest
-	(*CreateSharedFilesystemResponse)(nil),          // 454: kcore.controller.CreateSharedFilesystemResponse
-	(*GetSharedFilesystemRequest)(nil),              // 455: kcore.controller.GetSharedFilesystemRequest
-	(*GetSharedFilesystemResponse)(nil),             // 456: kcore.controller.GetSharedFilesystemResponse
-	(*ListSharedFilesystemsRequest)(nil),            // 457: kcore.controller.ListSharedFilesystemsRequest
-	(*ListSharedFilesystemsResponse)(nil),           // 458: kcore.controller.ListSharedFilesystemsResponse
-	(*DeleteSharedFilesystemRequest)(nil),           // 459: kcore.controller.DeleteSharedFilesystemRequest
-	(*DeleteSharedFilesystemResponse)(nil),          // 460: kcore.controller.DeleteSharedFilesystemResponse
-	(*ObjectStoreSpec)(nil),                         // 461: kcore.controller.ObjectStoreSpec
-	(*ObjectStoreStatus)(nil),                       // 462: kcore.controller.ObjectStoreStatus
-	(*ObjectStore)(nil),                             // 463: kcore.controller.ObjectStore
-	(*CreateObjectStoreRequest)(nil),                // 464: kcore.controller.CreateObjectStoreRequest
-	(*CreateObjectStoreResponse)(nil),               // 465: kcore.controller.CreateObjectStoreResponse
-	(*GetObjectStoreRequest)(nil),                   // 466: kcore.controller.GetObjectStoreRequest
-	(*GetObjectStoreResponse)(nil),                  // 467: kcore.controller.GetObjectStoreResponse
-	(*ListObjectStoresRequest)(nil),                 // 468: kcore.controller.ListObjectStoresRequest
-	(*ListObjectStoresResponse)(nil),                // 469: kcore.controller.ListObjectStoresResponse
-	(*DeleteObjectStoreRequest)(nil),                // 470: kcore.controller.DeleteObjectStoreRequest
-	(*DeleteObjectStoreResponse)(nil),               // 471: kcore.controller.DeleteObjectStoreResponse
-	(*ObjectUserSpec)(nil),                          // 472: kcore.controller.ObjectUserSpec
-	(*ObjectUser)(nil),                              // 473: kcore.controller.ObjectUser
-	(*CreateObjectUserRequest)(nil),                 // 474: kcore.controller.CreateObjectUserRequest
-	(*CreateObjectUserResponse)(nil),                // 475: kcore.controller.CreateObjectUserResponse
-	(*DeleteObjectUserRequest)(nil),                 // 476: kcore.controller.DeleteObjectUserRequest
-	(*DeleteObjectUserResponse)(nil),                // 477: kcore.controller.DeleteObjectUserResponse
-	(*CertificateInfo)(nil),                         // 478: kcore.controller.CertificateInfo
-	(*SignNodeCsrRequest)(nil),                      // 479: kcore.controller.SignNodeCsrRequest
-	(*SignNodeCsrResponse)(nil),                     // 480: kcore.controller.SignNodeCsrResponse
-	(*RotateNodeCertsRequest)(nil),                  // 481: kcore.controller.RotateNodeCertsRequest
-	(*NodeCertRotationResult)(nil),                  // 482: kcore.controller.NodeCertRotationResult
-	(*RotateNodeCertsResponse)(nil),                 // 483: kcore.controller.RotateNodeCertsResponse
-	(*ListCertificatesRequest)(nil),                 // 484: kcore.controller.ListCertificatesRequest
-	(*ListCertificatesResponse)(nil),                // 485: kcore.controller.ListCertificatesResponse
-	(*RevokeCertificateRequest)(nil),                // 486: kcore.controller.RevokeCertificateRequest
-	(*RevokeCertificateResponse)(nil),               // 487: kcore.controller.RevokeCertificateResponse
-	(*GetCrlRequest)(nil),                           // 488: kcore.controller.GetCrlRequest
-	(*GetCrlResponse)(nil),                          // 489: kcore.controller.GetCrlResponse
-	(*GetPkiStatusRequest)(nil),                     // 490: kcore.controller.GetPkiStatusRequest
-	(*GetPkiStatusResponse)(nil),                    // 491: kcore.controller.GetPkiStatusResponse
-	(*CiliumConfig)(nil),                            // 492: kcore.controller.CiliumConfig
-	(*KubernetesNodeSpec)(nil),                      // 493: kcore.controller.KubernetesNodeSpec
-	(*HighAvailabilityConfig)(nil),                  // 494: kcore.controller.HighAvailabilityConfig
-	(*KubernetesHostVolume)(nil),                    // 495: kcore.controller.KubernetesHostVolume
-	(*KubernetesLocalProvisioner)(nil),              // 496: kcore.controller.KubernetesLocalProvisioner
-	(*KubernetesClusterSpec)(nil),                   // 497: kcore.controller.KubernetesClusterSpec
-	(*KubernetesOidc)(nil),                          // 498: kcore.controller.KubernetesOidc
-	(*KubernetesCertPolicy)(nil),                    // 499: kcore.controller.KubernetesCertPolicy
-	(*KubernetesCephStorage)(nil),                   // 500: kcore.controller.KubernetesCephStorage
-	(*KubernetesClusterStatus)(nil),                 // 501: kcore.controller.KubernetesClusterStatus
-	(*KubernetesCluster)(nil),                       // 502: kcore.controller.KubernetesCluster
-	(*PlanKubernetesClusterRequest)(nil),            // 503: kcore.controller.PlanKubernetesClusterRequest
-	(*NodePlanResult)(nil),                          // 504: kcore.controller.NodePlanResult
-	(*PlanKubernetesClusterResponse)(nil),           // 505: kcore.controller.PlanKubernetesClusterResponse
-	(*CreateKubernetesClusterRequest)(nil),          // 506: kcore.controller.CreateKubernetesClusterRequest
-	(*CreateKubernetesClusterResponse)(nil),         // 507: kcore.controller.CreateKubernetesClusterResponse
-	(*UpdateKubernetesClusterRequest)(nil),          // 508: kcore.controller.UpdateKubernetesClusterRequest
-	(*UpdateKubernetesClusterResponse)(nil),         // 509: kcore.controller.UpdateKubernetesClusterResponse
-	(*GetKubernetesClusterRequest)(nil),             // 510: kcore.controller.GetKubernetesClusterRequest
-	(*GetKubernetesClusterResponse)(nil),            // 511: kcore.controller.GetKubernetesClusterResponse
-	(*ListKubernetesClustersRequest)(nil),           // 512: kcore.controller.ListKubernetesClustersRequest
-	(*ListKubernetesClustersResponse)(nil),          // 513: kcore.controller.ListKubernetesClustersResponse
-	(*DeleteKubernetesClusterRequest)(nil),          // 514: kcore.controller.DeleteKubernetesClusterRequest
-	(*DeleteKubernetesClusterResponse)(nil),         // 515: kcore.controller.DeleteKubernetesClusterResponse
-	(*ScaleKubernetesClusterRequest)(nil),           // 516: kcore.controller.ScaleKubernetesClusterRequest
-	(*ScaleKubernetesClusterResponse)(nil),          // 517: kcore.controller.ScaleKubernetesClusterResponse
-	(*GetKubernetesClusterHealthRequest)(nil),       // 518: kcore.controller.GetKubernetesClusterHealthRequest
-	(*NodeHealth)(nil),                              // 519: kcore.controller.NodeHealth
-	(*GetKubernetesClusterHealthResponse)(nil),      // 520: kcore.controller.GetKubernetesClusterHealthResponse
-	(*GetKubernetesCertificatesRequest)(nil),        // 521: kcore.controller.GetKubernetesCertificatesRequest
-	(*GetKubernetesCertificatesResponse)(nil),       // 522: kcore.controller.GetKubernetesCertificatesResponse
-	(*RotateKubernetesCertificatesRequest)(nil),     // 523: kcore.controller.RotateKubernetesCertificatesRequest
-	(*RotateKubernetesCertificatesResponse)(nil),    // 524: kcore.controller.RotateKubernetesCertificatesResponse
-	(*RotateKubernetesCaRequest)(nil),               // 525: kcore.controller.RotateKubernetesCaRequest
-	(*RotateKubernetesCaResponse)(nil),              // 526: kcore.controller.RotateKubernetesCaResponse
-	(*RotateKubernetesEncryptionRequest)(nil),       // 527: kcore.controller.RotateKubernetesEncryptionRequest
-	(*RotateKubernetesEncryptionResponse)(nil),      // 528: kcore.controller.RotateKubernetesEncryptionResponse
-	(*KubernetesEtcdSnapshot)(nil),                  // 529: kcore.controller.KubernetesEtcdSnapshot
-	(*CreateKubernetesBackupRequest)(nil),           // 530: kcore.controller.CreateKubernetesBackupRequest
-	(*CreateKubernetesBackupResponse)(nil),          // 531: kcore.controller.CreateKubernetesBackupResponse
-	(*ListKubernetesBackupsRequest)(nil),            // 532: kcore.controller.ListKubernetesBackupsRequest
-	(*ListKubernetesBackupsResponse)(nil),           // 533: kcore.controller.ListKubernetesBackupsResponse
-	(*DeleteKubernetesBackupRequest)(nil),           // 534: kcore.controller.DeleteKubernetesBackupRequest
-	(*DeleteKubernetesBackupResponse)(nil),          // 535: kcore.controller.DeleteKubernetesBackupResponse
-	(*RestoreKubernetesBackupRequest)(nil),          // 536: kcore.controller.RestoreKubernetesBackupRequest
-	(*RestoreKubernetesBackupResponse)(nil),         // 537: kcore.controller.RestoreKubernetesBackupResponse
-	(*RollbackKubernetesUpgradeRequest)(nil),        // 538: kcore.controller.RollbackKubernetesUpgradeRequest
-	(*RollbackKubernetesUpgradeResponse)(nil),       // 539: kcore.controller.RollbackKubernetesUpgradeResponse
-	(*ReplaceKubernetesNodeRequest)(nil),            // 540: kcore.controller.ReplaceKubernetesNodeRequest
-	(*ReplaceKubernetesNodeResponse)(nil),           // 541: kcore.controller.ReplaceKubernetesNodeResponse
-	(*IngressCertStatus)(nil),                       // 542: kcore.controller.IngressCertStatus
-	(*IngressUpstreamHealth)(nil),                   // 543: kcore.controller.IngressUpstreamHealth
-	(*IngressNodeStatus)(nil),                       // 544: kcore.controller.IngressNodeStatus
-	(*IngressGatewayStatus)(nil),                    // 545: kcore.controller.IngressGatewayStatus
-	(*IngressGateway)(nil),                          // 546: kcore.controller.IngressGateway
-	(*IngressRouteStatus)(nil),                      // 547: kcore.controller.IngressRouteStatus
-	(*IngressRoute)(nil),                            // 548: kcore.controller.IngressRoute
-	(*WafPolicy)(nil),                               // 549: kcore.controller.WafPolicy
-	(*WafEvent)(nil),                                // 550: kcore.controller.WafEvent
-	(*IngressDocument)(nil),                         // 551: kcore.controller.IngressDocument
-	(*PlanIngressRequest)(nil),                      // 552: kcore.controller.PlanIngressRequest
-	(*PlanIngressNode)(nil),                         // 553: kcore.controller.PlanIngressNode
-	(*PlanIngressResponse)(nil),                     // 554: kcore.controller.PlanIngressResponse
-	(*CreateIngressGatewayRequest)(nil),             // 555: kcore.controller.CreateIngressGatewayRequest
-	(*CreateIngressGatewayResponse)(nil),            // 556: kcore.controller.CreateIngressGatewayResponse
-	(*GetIngressGatewayRequest)(nil),                // 557: kcore.controller.GetIngressGatewayRequest
-	(*GetIngressGatewayResponse)(nil),               // 558: kcore.controller.GetIngressGatewayResponse
-	(*ListIngressGatewaysRequest)(nil),              // 559: kcore.controller.ListIngressGatewaysRequest
-	(*ListIngressGatewaysResponse)(nil),             // 560: kcore.controller.ListIngressGatewaysResponse
-	(*DeleteIngressGatewayRequest)(nil),             // 561: kcore.controller.DeleteIngressGatewayRequest
-	(*DeleteIngressGatewayResponse)(nil),            // 562: kcore.controller.DeleteIngressGatewayResponse
-	(*CreateIngressRouteRequest)(nil),               // 563: kcore.controller.CreateIngressRouteRequest
-	(*CreateIngressRouteResponse)(nil),              // 564: kcore.controller.CreateIngressRouteResponse
-	(*GetIngressRouteRequest)(nil),                  // 565: kcore.controller.GetIngressRouteRequest
-	(*GetIngressRouteResponse)(nil),                 // 566: kcore.controller.GetIngressRouteResponse
-	(*ListIngressRoutesRequest)(nil),                // 567: kcore.controller.ListIngressRoutesRequest
-	(*ListIngressRoutesResponse)(nil),               // 568: kcore.controller.ListIngressRoutesResponse
-	(*DeleteIngressRouteRequest)(nil),               // 569: kcore.controller.DeleteIngressRouteRequest
-	(*DeleteIngressRouteResponse)(nil),              // 570: kcore.controller.DeleteIngressRouteResponse
-	(*SetIngressRouteWafModeRequest)(nil),           // 571: kcore.controller.SetIngressRouteWafModeRequest
-	(*SetIngressRouteWafModeResponse)(nil),          // 572: kcore.controller.SetIngressRouteWafModeResponse
-	(*CreateWafPolicyRequest)(nil),                  // 573: kcore.controller.CreateWafPolicyRequest
-	(*CreateWafPolicyResponse)(nil),                 // 574: kcore.controller.CreateWafPolicyResponse
-	(*GetWafPolicyRequest)(nil),                     // 575: kcore.controller.GetWafPolicyRequest
-	(*GetWafPolicyResponse)(nil),                    // 576: kcore.controller.GetWafPolicyResponse
-	(*ListWafPoliciesRequest)(nil),                  // 577: kcore.controller.ListWafPoliciesRequest
-	(*ListWafPoliciesResponse)(nil),                 // 578: kcore.controller.ListWafPoliciesResponse
-	(*DeleteWafPolicyRequest)(nil),                  // 579: kcore.controller.DeleteWafPolicyRequest
-	(*DeleteWafPolicyResponse)(nil),                 // 580: kcore.controller.DeleteWafPolicyResponse
-	(*ListWafEventsRequest)(nil),                    // 581: kcore.controller.ListWafEventsRequest
-	(*ListWafEventsResponse)(nil),                   // 582: kcore.controller.ListWafEventsResponse
-	(*ReportWafEventsRequest)(nil),                  // 583: kcore.controller.ReportWafEventsRequest
-	(*ReportWafEventsResponse)(nil),                 // 584: kcore.controller.ReportWafEventsResponse
-	(*SetIngressSecretRequest)(nil),                 // 585: kcore.controller.SetIngressSecretRequest
-	(*SetIngressSecretResponse)(nil),                // 586: kcore.controller.SetIngressSecretResponse
-	(*MailServerStatus)(nil),                        // 587: kcore.controller.MailServerStatus
-	(*MailServer)(nil),                              // 588: kcore.controller.MailServer
-	(*PlanMailRequest)(nil),                         // 589: kcore.controller.PlanMailRequest
-	(*PlanMailResponse)(nil),                        // 590: kcore.controller.PlanMailResponse
-	(*CreateMailServerRequest)(nil),                 // 591: kcore.controller.CreateMailServerRequest
-	(*CreateMailServerResponse)(nil),                // 592: kcore.controller.CreateMailServerResponse
-	(*GetMailServerRequest)(nil),                    // 593: kcore.controller.GetMailServerRequest
-	(*GetMailServerResponse)(nil),                   // 594: kcore.controller.GetMailServerResponse
-	(*ListMailServersRequest)(nil),                  // 595: kcore.controller.ListMailServersRequest
-	(*ListMailServersResponse)(nil),                 // 596: kcore.controller.ListMailServersResponse
-	(*DeleteMailServerRequest)(nil),                 // 597: kcore.controller.DeleteMailServerRequest
-	(*DeleteMailServerResponse)(nil),                // 598: kcore.controller.DeleteMailServerResponse
-	(*SetMailAdminSecretRequest)(nil),               // 599: kcore.controller.SetMailAdminSecretRequest
-	(*SetMailAdminSecretResponse)(nil),              // 600: kcore.controller.SetMailAdminSecretResponse
-	(*SlurmControllerSpec)(nil),                     // 601: kcore.controller.SlurmControllerSpec
-	(*SlurmReserveSpec)(nil),                        // 602: kcore.controller.SlurmReserveSpec
-	(*SlurmComputeSpec)(nil),                        // 603: kcore.controller.SlurmComputeSpec
-	(*SlurmPartitionSpec)(nil),                      // 604: kcore.controller.SlurmPartitionSpec
-	(*SlurmUserSpec)(nil),                           // 605: kcore.controller.SlurmUserSpec
-	(*SlurmStorageSpec)(nil),                        // 606: kcore.controller.SlurmStorageSpec
-	(*SlurmAccountingSpec)(nil),                     // 607: kcore.controller.SlurmAccountingSpec
-	(*SlurmLoginSpec)(nil),                          // 608: kcore.controller.SlurmLoginSpec
-	(*SlurmClusterSpec)(nil),                        // 609: kcore.controller.SlurmClusterSpec
-	(*SlurmNodeStatus)(nil),                         // 610: kcore.controller.SlurmNodeStatus
-	(*SlurmClusterStatus)(nil),                      // 611: kcore.controller.SlurmClusterStatus
-	(*SlurmCluster)(nil),                            // 612: kcore.controller.SlurmCluster
-	(*PlanSlurmClusterRequest)(nil),                 // 613: kcore.controller.PlanSlurmClusterRequest
-	(*PlanSlurmClusterResponse)(nil),                // 614: kcore.controller.PlanSlurmClusterResponse
-	(*CreateSlurmClusterRequest)(nil),               // 615: kcore.controller.CreateSlurmClusterRequest
-	(*CreateSlurmClusterResponse)(nil),              // 616: kcore.controller.CreateSlurmClusterResponse
-	(*GetSlurmClusterRequest)(nil),                  // 617: kcore.controller.GetSlurmClusterRequest
-	(*GetSlurmClusterResponse)(nil),                 // 618: kcore.controller.GetSlurmClusterResponse
-	(*ListSlurmClustersRequest)(nil),                // 619: kcore.controller.ListSlurmClustersRequest
-	(*ListSlurmClustersResponse)(nil),               // 620: kcore.controller.ListSlurmClustersResponse
-	(*DeleteSlurmClusterRequest)(nil),               // 621: kcore.controller.DeleteSlurmClusterRequest
-	(*DeleteSlurmClusterResponse)(nil),              // 622: kcore.controller.DeleteSlurmClusterResponse
-	(*RotateSlurmMungeKeyRequest)(nil),              // 623: kcore.controller.RotateSlurmMungeKeyRequest
-	(*RotateSlurmMungeKeyResponse)(nil),             // 624: kcore.controller.RotateSlurmMungeKeyResponse
-	(*DrainSlurmNodeRequest)(nil),                   // 625: kcore.controller.DrainSlurmNodeRequest
-	(*DrainSlurmNodeResponse)(nil),                  // 626: kcore.controller.DrainSlurmNodeResponse
-	(*ResumeSlurmNodeRequest)(nil),                  // 627: kcore.controller.ResumeSlurmNodeRequest
-	(*ResumeSlurmNodeResponse)(nil),                 // 628: kcore.controller.ResumeSlurmNodeResponse
-	(*PostgresqlHostVolume)(nil),                    // 629: kcore.controller.PostgresqlHostVolume
-	(*PostgresqlMemberSpec)(nil),                    // 630: kcore.controller.PostgresqlMemberSpec
-	(*PostgresqlReplicationSpec)(nil),               // 631: kcore.controller.PostgresqlReplicationSpec
-	(*PostgresqlPatroniSpec)(nil),                   // 632: kcore.controller.PostgresqlPatroniSpec
-	(*PostgresqlVipSpec)(nil),                       // 633: kcore.controller.PostgresqlVipSpec
-	(*PostgresqlRoleSpec)(nil),                      // 634: kcore.controller.PostgresqlRoleSpec
-	(*PostgresqlDatabaseSpec)(nil),                  // 635: kcore.controller.PostgresqlDatabaseSpec
-	(*PostgresqlPorts)(nil),                         // 636: kcore.controller.PostgresqlPorts
-	(*PostgresqlClusterSpec)(nil),                   // 637: kcore.controller.PostgresqlClusterSpec
-	(*PostgresqlClusterStatus)(nil),                 // 638: kcore.controller.PostgresqlClusterStatus
-	(*PostgresqlCluster)(nil),                       // 639: kcore.controller.PostgresqlCluster
-	(*PostgresqlNodePlan)(nil),                      // 640: kcore.controller.PostgresqlNodePlan
-	(*PlanPostgresqlClusterRequest)(nil),            // 641: kcore.controller.PlanPostgresqlClusterRequest
-	(*PlanPostgresqlClusterResponse)(nil),           // 642: kcore.controller.PlanPostgresqlClusterResponse
-	(*CreatePostgresqlClusterRequest)(nil),          // 643: kcore.controller.CreatePostgresqlClusterRequest
-	(*UpdatePostgresqlClusterRequest)(nil),          // 644: kcore.controller.UpdatePostgresqlClusterRequest
-	(*PostgresqlClusterOperationResponse)(nil),      // 645: kcore.controller.PostgresqlClusterOperationResponse
-	(*PostgresqlClusterNameRequest)(nil),            // 646: kcore.controller.PostgresqlClusterNameRequest
-	(*GetPostgresqlClusterRequest)(nil),             // 647: kcore.controller.GetPostgresqlClusterRequest
-	(*GetPostgresqlClusterResponse)(nil),            // 648: kcore.controller.GetPostgresqlClusterResponse
-	(*ListPostgresqlClustersRequest)(nil),           // 649: kcore.controller.ListPostgresqlClustersRequest
-	(*ListPostgresqlClustersResponse)(nil),          // 650: kcore.controller.ListPostgresqlClustersResponse
-	(*DeletePostgresqlClusterRequest)(nil),          // 651: kcore.controller.DeletePostgresqlClusterRequest
-	(*ScalePostgresqlClusterRequest)(nil),           // 652: kcore.controller.ScalePostgresqlClusterRequest
-	(*ReplacePostgresqlMemberRequest)(nil),          // 653: kcore.controller.ReplacePostgresqlMemberRequest
-	(*ReinitPostgresqlMemberRequest)(nil),           // 654: kcore.controller.ReinitPostgresqlMemberRequest
-	(*UpgradePostgresqlClusterRequest)(nil),         // 655: kcore.controller.UpgradePostgresqlClusterRequest
-	(*SwitchoverPostgresqlClusterRequest)(nil),      // 656: kcore.controller.SwitchoverPostgresqlClusterRequest
-	(*FailoverPostgresqlClusterRequest)(nil),        // 657: kcore.controller.FailoverPostgresqlClusterRequest
-	(*SetPostgresqlMaintenanceRequest)(nil),         // 658: kcore.controller.SetPostgresqlMaintenanceRequest
-	(*PostgresqlMemberHealth)(nil),                  // 659: kcore.controller.PostgresqlMemberHealth
-	(*GetPostgresqlClusterHealthResponse)(nil),      // 660: kcore.controller.GetPostgresqlClusterHealthResponse
-	(*ListPostgresqlClusterEventsRequest)(nil),      // 661: kcore.controller.ListPostgresqlClusterEventsRequest
-	(*PostgresqlClusterEvent)(nil),                  // 662: kcore.controller.PostgresqlClusterEvent
-	(*ListPostgresqlClusterEventsResponse)(nil),     // 663: kcore.controller.ListPostgresqlClusterEventsResponse
-	(*PostgresqlOperationStep)(nil),                 // 664: kcore.controller.PostgresqlOperationStep
-	(*PostgresqlOperation)(nil),                     // 665: kcore.controller.PostgresqlOperation
-	(*GetPostgresqlOperationRequest)(nil),           // 666: kcore.controller.GetPostgresqlOperationRequest
-	(*GetPostgresqlOperationResponse)(nil),          // 667: kcore.controller.GetPostgresqlOperationResponse
-	(*ListPostgresqlOperationsRequest)(nil),         // 668: kcore.controller.ListPostgresqlOperationsRequest
-	(*ListPostgresqlOperationsResponse)(nil),        // 669: kcore.controller.ListPostgresqlOperationsResponse
-	(*PostgresqlRoleCredential)(nil),                // 670: kcore.controller.PostgresqlRoleCredential
-	(*GetPostgresqlClusterCredentialsResponse)(nil), // 671: kcore.controller.GetPostgresqlClusterCredentialsResponse
-	(*ConvertVmStorageRequest)(nil),                 // 672: kcore.controller.ConvertVmStorageRequest
-	(*ConvertVmStorageResponse)(nil),                // 673: kcore.controller.ConvertVmStorageResponse
-	(*CopyVolumeToClusterRequest)(nil),              // 674: kcore.controller.CopyVolumeToClusterRequest
-	(*CopyVolumeToClusterResponse)(nil),             // 675: kcore.controller.CopyVolumeToClusterResponse
-	nil,                                             // 676: kcore.controller.ContainerSpec.EnvEntry
-	nil,                                             // 677: kcore.controller.ContainerSpec.LabelsEntry
-	nil,                                             // 678: kcore.controller.UpdateVmRequest.LabelsEntry
-	nil,                                             // 679: kcore.controller.CreateWorkloadRequest.NodeLabelsEntry
-	nil,                                             // 680: kcore.controller.GetWorkloadResponse.NodeLabelsEntry
-	nil,                                             // 681: kcore.controller.VmInfo.LabelsEntry
-	nil,                                             // 682: kcore.controller.VmSpec.LabelsEntry
-	nil,                                             // 683: kcore.controller.KubernetesClusterStatus.NodeVersionsEntry
-	nil,                                             // 684: kcore.controller.PostgresqlClusterSpec.ParametersEntry
-	(*timestamppb.Timestamp)(nil),                   // 685: google.protobuf.Timestamp
-	(*api.GetApiInfoRequest)(nil),                   // 686: kcore.api.GetApiInfoRequest
-	(*api.ApiInfo)(nil),                             // 687: kcore.api.ApiInfo
+	(*CephErasureProfileSpec)(nil),                  // 410: kcore.controller.CephErasureProfileSpec
+	(*CephRecoverySpec)(nil),                        // 411: kcore.controller.CephRecoverySpec
+	(*CephExternalCroitSpec)(nil),                   // 412: kcore.controller.CephExternalCroitSpec
+	(*CephExternalSpec)(nil),                        // 413: kcore.controller.CephExternalSpec
+	(*CephClusterSpec)(nil),                         // 414: kcore.controller.CephClusterSpec
+	(*CephPgStateCount)(nil),                        // 415: kcore.controller.CephPgStateCount
+	(*CephHealthCheck)(nil),                         // 416: kcore.controller.CephHealthCheck
+	(*CephTypedHealth)(nil),                         // 417: kcore.controller.CephTypedHealth
+	(*CephClusterStatus)(nil),                       // 418: kcore.controller.CephClusterStatus
+	(*CephCluster)(nil),                             // 419: kcore.controller.CephCluster
+	(*PlanCephClusterRequest)(nil),                  // 420: kcore.controller.PlanCephClusterRequest
+	(*CephNodePlanResult)(nil),                      // 421: kcore.controller.CephNodePlanResult
+	(*PlanCephClusterResponse)(nil),                 // 422: kcore.controller.PlanCephClusterResponse
+	(*CreateCephClusterRequest)(nil),                // 423: kcore.controller.CreateCephClusterRequest
+	(*CreateCephClusterResponse)(nil),               // 424: kcore.controller.CreateCephClusterResponse
+	(*GetCephClusterRequest)(nil),                   // 425: kcore.controller.GetCephClusterRequest
+	(*GetCephClusterResponse)(nil),                  // 426: kcore.controller.GetCephClusterResponse
+	(*ListCephClustersRequest)(nil),                 // 427: kcore.controller.ListCephClustersRequest
+	(*ListCephClustersResponse)(nil),                // 428: kcore.controller.ListCephClustersResponse
+	(*DeleteCephClusterRequest)(nil),                // 429: kcore.controller.DeleteCephClusterRequest
+	(*DeleteCephClusterResponse)(nil),               // 430: kcore.controller.DeleteCephClusterResponse
+	(*GetCephClusterCapacityRequest)(nil),           // 431: kcore.controller.GetCephClusterCapacityRequest
+	(*GetCephClusterCapacityResponse)(nil),          // 432: kcore.controller.GetCephClusterCapacityResponse
+	(*GetCephDashboardCredentialsRequest)(nil),      // 433: kcore.controller.GetCephDashboardCredentialsRequest
+	(*GetCephDashboardCredentialsResponse)(nil),     // 434: kcore.controller.GetCephDashboardCredentialsResponse
+	(*SetCephDashboardCredentialsRequest)(nil),      // 435: kcore.controller.SetCephDashboardCredentialsRequest
+	(*SetCephDashboardCredentialsResponse)(nil),     // 436: kcore.controller.SetCephDashboardCredentialsResponse
+	(*FinalizeCephOsdReleaseRequest)(nil),           // 437: kcore.controller.FinalizeCephOsdReleaseRequest
+	(*FinalizeCephOsdReleaseResponse)(nil),          // 438: kcore.controller.FinalizeCephOsdReleaseResponse
+	(*RotateCephMonKeyRequest)(nil),                 // 439: kcore.controller.RotateCephMonKeyRequest
+	(*RotateCephMonKeyResponse)(nil),                // 440: kcore.controller.RotateCephMonKeyResponse
+	(*RotateCephOsdDmcryptRequest)(nil),             // 441: kcore.controller.RotateCephOsdDmcryptRequest
+	(*RotateCephOsdDmcryptResponse)(nil),            // 442: kcore.controller.RotateCephOsdDmcryptResponse
+	(*VolumeTrashEntry)(nil),                        // 443: kcore.controller.VolumeTrashEntry
+	(*ListVolumeTrashRequest)(nil),                  // 444: kcore.controller.ListVolumeTrashRequest
+	(*ListVolumeTrashResponse)(nil),                 // 445: kcore.controller.ListVolumeTrashResponse
+	(*PurgeVolumeTrashRequest)(nil),                 // 446: kcore.controller.PurgeVolumeTrashRequest
+	(*PurgeVolumeTrashResponse)(nil),                // 447: kcore.controller.PurgeVolumeTrashResponse
+	(*CephDeviceClassCapacity)(nil),                 // 448: kcore.controller.CephDeviceClassCapacity
+	(*CephPoolCapacity)(nil),                        // 449: kcore.controller.CephPoolCapacity
+	(*SharedFilesystemClientSpec)(nil),              // 450: kcore.controller.SharedFilesystemClientSpec
+	(*SharedFilesystemSpec)(nil),                    // 451: kcore.controller.SharedFilesystemSpec
+	(*SharedFilesystemStatus)(nil),                  // 452: kcore.controller.SharedFilesystemStatus
+	(*SharedFilesystem)(nil),                        // 453: kcore.controller.SharedFilesystem
+	(*CreateSharedFilesystemRequest)(nil),           // 454: kcore.controller.CreateSharedFilesystemRequest
+	(*CreateSharedFilesystemResponse)(nil),          // 455: kcore.controller.CreateSharedFilesystemResponse
+	(*GetSharedFilesystemRequest)(nil),              // 456: kcore.controller.GetSharedFilesystemRequest
+	(*GetSharedFilesystemResponse)(nil),             // 457: kcore.controller.GetSharedFilesystemResponse
+	(*ListSharedFilesystemsRequest)(nil),            // 458: kcore.controller.ListSharedFilesystemsRequest
+	(*ListSharedFilesystemsResponse)(nil),           // 459: kcore.controller.ListSharedFilesystemsResponse
+	(*DeleteSharedFilesystemRequest)(nil),           // 460: kcore.controller.DeleteSharedFilesystemRequest
+	(*DeleteSharedFilesystemResponse)(nil),          // 461: kcore.controller.DeleteSharedFilesystemResponse
+	(*ObjectStoreSpec)(nil),                         // 462: kcore.controller.ObjectStoreSpec
+	(*ObjectStoreStatus)(nil),                       // 463: kcore.controller.ObjectStoreStatus
+	(*ObjectStore)(nil),                             // 464: kcore.controller.ObjectStore
+	(*CreateObjectStoreRequest)(nil),                // 465: kcore.controller.CreateObjectStoreRequest
+	(*CreateObjectStoreResponse)(nil),               // 466: kcore.controller.CreateObjectStoreResponse
+	(*GetObjectStoreRequest)(nil),                   // 467: kcore.controller.GetObjectStoreRequest
+	(*GetObjectStoreResponse)(nil),                  // 468: kcore.controller.GetObjectStoreResponse
+	(*ListObjectStoresRequest)(nil),                 // 469: kcore.controller.ListObjectStoresRequest
+	(*ListObjectStoresResponse)(nil),                // 470: kcore.controller.ListObjectStoresResponse
+	(*DeleteObjectStoreRequest)(nil),                // 471: kcore.controller.DeleteObjectStoreRequest
+	(*DeleteObjectStoreResponse)(nil),               // 472: kcore.controller.DeleteObjectStoreResponse
+	(*ObjectUserSpec)(nil),                          // 473: kcore.controller.ObjectUserSpec
+	(*ObjectUser)(nil),                              // 474: kcore.controller.ObjectUser
+	(*CreateObjectUserRequest)(nil),                 // 475: kcore.controller.CreateObjectUserRequest
+	(*CreateObjectUserResponse)(nil),                // 476: kcore.controller.CreateObjectUserResponse
+	(*DeleteObjectUserRequest)(nil),                 // 477: kcore.controller.DeleteObjectUserRequest
+	(*DeleteObjectUserResponse)(nil),                // 478: kcore.controller.DeleteObjectUserResponse
+	(*CertificateInfo)(nil),                         // 479: kcore.controller.CertificateInfo
+	(*SignNodeCsrRequest)(nil),                      // 480: kcore.controller.SignNodeCsrRequest
+	(*SignNodeCsrResponse)(nil),                     // 481: kcore.controller.SignNodeCsrResponse
+	(*RotateNodeCertsRequest)(nil),                  // 482: kcore.controller.RotateNodeCertsRequest
+	(*NodeCertRotationResult)(nil),                  // 483: kcore.controller.NodeCertRotationResult
+	(*RotateNodeCertsResponse)(nil),                 // 484: kcore.controller.RotateNodeCertsResponse
+	(*ListCertificatesRequest)(nil),                 // 485: kcore.controller.ListCertificatesRequest
+	(*ListCertificatesResponse)(nil),                // 486: kcore.controller.ListCertificatesResponse
+	(*RevokeCertificateRequest)(nil),                // 487: kcore.controller.RevokeCertificateRequest
+	(*RevokeCertificateResponse)(nil),               // 488: kcore.controller.RevokeCertificateResponse
+	(*GetCrlRequest)(nil),                           // 489: kcore.controller.GetCrlRequest
+	(*GetCrlResponse)(nil),                          // 490: kcore.controller.GetCrlResponse
+	(*GetPkiStatusRequest)(nil),                     // 491: kcore.controller.GetPkiStatusRequest
+	(*GetPkiStatusResponse)(nil),                    // 492: kcore.controller.GetPkiStatusResponse
+	(*CiliumConfig)(nil),                            // 493: kcore.controller.CiliumConfig
+	(*KubernetesNodeSpec)(nil),                      // 494: kcore.controller.KubernetesNodeSpec
+	(*HighAvailabilityConfig)(nil),                  // 495: kcore.controller.HighAvailabilityConfig
+	(*KubernetesHostVolume)(nil),                    // 496: kcore.controller.KubernetesHostVolume
+	(*KubernetesLocalProvisioner)(nil),              // 497: kcore.controller.KubernetesLocalProvisioner
+	(*KubernetesClusterSpec)(nil),                   // 498: kcore.controller.KubernetesClusterSpec
+	(*KubernetesOidc)(nil),                          // 499: kcore.controller.KubernetesOidc
+	(*KubernetesCertPolicy)(nil),                    // 500: kcore.controller.KubernetesCertPolicy
+	(*KubernetesCephStorage)(nil),                   // 501: kcore.controller.KubernetesCephStorage
+	(*KubernetesClusterStatus)(nil),                 // 502: kcore.controller.KubernetesClusterStatus
+	(*KubernetesCluster)(nil),                       // 503: kcore.controller.KubernetesCluster
+	(*PlanKubernetesClusterRequest)(nil),            // 504: kcore.controller.PlanKubernetesClusterRequest
+	(*NodePlanResult)(nil),                          // 505: kcore.controller.NodePlanResult
+	(*PlanKubernetesClusterResponse)(nil),           // 506: kcore.controller.PlanKubernetesClusterResponse
+	(*CreateKubernetesClusterRequest)(nil),          // 507: kcore.controller.CreateKubernetesClusterRequest
+	(*CreateKubernetesClusterResponse)(nil),         // 508: kcore.controller.CreateKubernetesClusterResponse
+	(*UpdateKubernetesClusterRequest)(nil),          // 509: kcore.controller.UpdateKubernetesClusterRequest
+	(*UpdateKubernetesClusterResponse)(nil),         // 510: kcore.controller.UpdateKubernetesClusterResponse
+	(*GetKubernetesClusterRequest)(nil),             // 511: kcore.controller.GetKubernetesClusterRequest
+	(*GetKubernetesClusterResponse)(nil),            // 512: kcore.controller.GetKubernetesClusterResponse
+	(*ListKubernetesClustersRequest)(nil),           // 513: kcore.controller.ListKubernetesClustersRequest
+	(*ListKubernetesClustersResponse)(nil),          // 514: kcore.controller.ListKubernetesClustersResponse
+	(*DeleteKubernetesClusterRequest)(nil),          // 515: kcore.controller.DeleteKubernetesClusterRequest
+	(*DeleteKubernetesClusterResponse)(nil),         // 516: kcore.controller.DeleteKubernetesClusterResponse
+	(*ScaleKubernetesClusterRequest)(nil),           // 517: kcore.controller.ScaleKubernetesClusterRequest
+	(*ScaleKubernetesClusterResponse)(nil),          // 518: kcore.controller.ScaleKubernetesClusterResponse
+	(*GetKubernetesClusterHealthRequest)(nil),       // 519: kcore.controller.GetKubernetesClusterHealthRequest
+	(*NodeHealth)(nil),                              // 520: kcore.controller.NodeHealth
+	(*GetKubernetesClusterHealthResponse)(nil),      // 521: kcore.controller.GetKubernetesClusterHealthResponse
+	(*GetKubernetesCertificatesRequest)(nil),        // 522: kcore.controller.GetKubernetesCertificatesRequest
+	(*GetKubernetesCertificatesResponse)(nil),       // 523: kcore.controller.GetKubernetesCertificatesResponse
+	(*RotateKubernetesCertificatesRequest)(nil),     // 524: kcore.controller.RotateKubernetesCertificatesRequest
+	(*RotateKubernetesCertificatesResponse)(nil),    // 525: kcore.controller.RotateKubernetesCertificatesResponse
+	(*RotateKubernetesCaRequest)(nil),               // 526: kcore.controller.RotateKubernetesCaRequest
+	(*RotateKubernetesCaResponse)(nil),              // 527: kcore.controller.RotateKubernetesCaResponse
+	(*RotateKubernetesEncryptionRequest)(nil),       // 528: kcore.controller.RotateKubernetesEncryptionRequest
+	(*RotateKubernetesEncryptionResponse)(nil),      // 529: kcore.controller.RotateKubernetesEncryptionResponse
+	(*KubernetesEtcdSnapshot)(nil),                  // 530: kcore.controller.KubernetesEtcdSnapshot
+	(*CreateKubernetesBackupRequest)(nil),           // 531: kcore.controller.CreateKubernetesBackupRequest
+	(*CreateKubernetesBackupResponse)(nil),          // 532: kcore.controller.CreateKubernetesBackupResponse
+	(*ListKubernetesBackupsRequest)(nil),            // 533: kcore.controller.ListKubernetesBackupsRequest
+	(*ListKubernetesBackupsResponse)(nil),           // 534: kcore.controller.ListKubernetesBackupsResponse
+	(*DeleteKubernetesBackupRequest)(nil),           // 535: kcore.controller.DeleteKubernetesBackupRequest
+	(*DeleteKubernetesBackupResponse)(nil),          // 536: kcore.controller.DeleteKubernetesBackupResponse
+	(*RestoreKubernetesBackupRequest)(nil),          // 537: kcore.controller.RestoreKubernetesBackupRequest
+	(*RestoreKubernetesBackupResponse)(nil),         // 538: kcore.controller.RestoreKubernetesBackupResponse
+	(*RollbackKubernetesUpgradeRequest)(nil),        // 539: kcore.controller.RollbackKubernetesUpgradeRequest
+	(*RollbackKubernetesUpgradeResponse)(nil),       // 540: kcore.controller.RollbackKubernetesUpgradeResponse
+	(*ReplaceKubernetesNodeRequest)(nil),            // 541: kcore.controller.ReplaceKubernetesNodeRequest
+	(*ReplaceKubernetesNodeResponse)(nil),           // 542: kcore.controller.ReplaceKubernetesNodeResponse
+	(*IngressCertStatus)(nil),                       // 543: kcore.controller.IngressCertStatus
+	(*IngressUpstreamHealth)(nil),                   // 544: kcore.controller.IngressUpstreamHealth
+	(*IngressNodeStatus)(nil),                       // 545: kcore.controller.IngressNodeStatus
+	(*IngressGatewayStatus)(nil),                    // 546: kcore.controller.IngressGatewayStatus
+	(*IngressGateway)(nil),                          // 547: kcore.controller.IngressGateway
+	(*IngressRouteStatus)(nil),                      // 548: kcore.controller.IngressRouteStatus
+	(*IngressRoute)(nil),                            // 549: kcore.controller.IngressRoute
+	(*WafPolicy)(nil),                               // 550: kcore.controller.WafPolicy
+	(*WafEvent)(nil),                                // 551: kcore.controller.WafEvent
+	(*IngressDocument)(nil),                         // 552: kcore.controller.IngressDocument
+	(*PlanIngressRequest)(nil),                      // 553: kcore.controller.PlanIngressRequest
+	(*PlanIngressNode)(nil),                         // 554: kcore.controller.PlanIngressNode
+	(*PlanIngressResponse)(nil),                     // 555: kcore.controller.PlanIngressResponse
+	(*CreateIngressGatewayRequest)(nil),             // 556: kcore.controller.CreateIngressGatewayRequest
+	(*CreateIngressGatewayResponse)(nil),            // 557: kcore.controller.CreateIngressGatewayResponse
+	(*GetIngressGatewayRequest)(nil),                // 558: kcore.controller.GetIngressGatewayRequest
+	(*GetIngressGatewayResponse)(nil),               // 559: kcore.controller.GetIngressGatewayResponse
+	(*ListIngressGatewaysRequest)(nil),              // 560: kcore.controller.ListIngressGatewaysRequest
+	(*ListIngressGatewaysResponse)(nil),             // 561: kcore.controller.ListIngressGatewaysResponse
+	(*DeleteIngressGatewayRequest)(nil),             // 562: kcore.controller.DeleteIngressGatewayRequest
+	(*DeleteIngressGatewayResponse)(nil),            // 563: kcore.controller.DeleteIngressGatewayResponse
+	(*CreateIngressRouteRequest)(nil),               // 564: kcore.controller.CreateIngressRouteRequest
+	(*CreateIngressRouteResponse)(nil),              // 565: kcore.controller.CreateIngressRouteResponse
+	(*GetIngressRouteRequest)(nil),                  // 566: kcore.controller.GetIngressRouteRequest
+	(*GetIngressRouteResponse)(nil),                 // 567: kcore.controller.GetIngressRouteResponse
+	(*ListIngressRoutesRequest)(nil),                // 568: kcore.controller.ListIngressRoutesRequest
+	(*ListIngressRoutesResponse)(nil),               // 569: kcore.controller.ListIngressRoutesResponse
+	(*DeleteIngressRouteRequest)(nil),               // 570: kcore.controller.DeleteIngressRouteRequest
+	(*DeleteIngressRouteResponse)(nil),              // 571: kcore.controller.DeleteIngressRouteResponse
+	(*SetIngressRouteWafModeRequest)(nil),           // 572: kcore.controller.SetIngressRouteWafModeRequest
+	(*SetIngressRouteWafModeResponse)(nil),          // 573: kcore.controller.SetIngressRouteWafModeResponse
+	(*CreateWafPolicyRequest)(nil),                  // 574: kcore.controller.CreateWafPolicyRequest
+	(*CreateWafPolicyResponse)(nil),                 // 575: kcore.controller.CreateWafPolicyResponse
+	(*GetWafPolicyRequest)(nil),                     // 576: kcore.controller.GetWafPolicyRequest
+	(*GetWafPolicyResponse)(nil),                    // 577: kcore.controller.GetWafPolicyResponse
+	(*ListWafPoliciesRequest)(nil),                  // 578: kcore.controller.ListWafPoliciesRequest
+	(*ListWafPoliciesResponse)(nil),                 // 579: kcore.controller.ListWafPoliciesResponse
+	(*DeleteWafPolicyRequest)(nil),                  // 580: kcore.controller.DeleteWafPolicyRequest
+	(*DeleteWafPolicyResponse)(nil),                 // 581: kcore.controller.DeleteWafPolicyResponse
+	(*ListWafEventsRequest)(nil),                    // 582: kcore.controller.ListWafEventsRequest
+	(*ListWafEventsResponse)(nil),                   // 583: kcore.controller.ListWafEventsResponse
+	(*ReportWafEventsRequest)(nil),                  // 584: kcore.controller.ReportWafEventsRequest
+	(*ReportWafEventsResponse)(nil),                 // 585: kcore.controller.ReportWafEventsResponse
+	(*SetIngressSecretRequest)(nil),                 // 586: kcore.controller.SetIngressSecretRequest
+	(*SetIngressSecretResponse)(nil),                // 587: kcore.controller.SetIngressSecretResponse
+	(*MailServerStatus)(nil),                        // 588: kcore.controller.MailServerStatus
+	(*MailServer)(nil),                              // 589: kcore.controller.MailServer
+	(*PlanMailRequest)(nil),                         // 590: kcore.controller.PlanMailRequest
+	(*PlanMailResponse)(nil),                        // 591: kcore.controller.PlanMailResponse
+	(*CreateMailServerRequest)(nil),                 // 592: kcore.controller.CreateMailServerRequest
+	(*CreateMailServerResponse)(nil),                // 593: kcore.controller.CreateMailServerResponse
+	(*GetMailServerRequest)(nil),                    // 594: kcore.controller.GetMailServerRequest
+	(*GetMailServerResponse)(nil),                   // 595: kcore.controller.GetMailServerResponse
+	(*ListMailServersRequest)(nil),                  // 596: kcore.controller.ListMailServersRequest
+	(*ListMailServersResponse)(nil),                 // 597: kcore.controller.ListMailServersResponse
+	(*DeleteMailServerRequest)(nil),                 // 598: kcore.controller.DeleteMailServerRequest
+	(*DeleteMailServerResponse)(nil),                // 599: kcore.controller.DeleteMailServerResponse
+	(*SetMailAdminSecretRequest)(nil),               // 600: kcore.controller.SetMailAdminSecretRequest
+	(*SetMailAdminSecretResponse)(nil),              // 601: kcore.controller.SetMailAdminSecretResponse
+	(*SlurmControllerSpec)(nil),                     // 602: kcore.controller.SlurmControllerSpec
+	(*SlurmReserveSpec)(nil),                        // 603: kcore.controller.SlurmReserveSpec
+	(*SlurmComputeSpec)(nil),                        // 604: kcore.controller.SlurmComputeSpec
+	(*SlurmPartitionSpec)(nil),                      // 605: kcore.controller.SlurmPartitionSpec
+	(*SlurmUserSpec)(nil),                           // 606: kcore.controller.SlurmUserSpec
+	(*SlurmStorageSpec)(nil),                        // 607: kcore.controller.SlurmStorageSpec
+	(*SlurmAccountingSpec)(nil),                     // 608: kcore.controller.SlurmAccountingSpec
+	(*SlurmLoginSpec)(nil),                          // 609: kcore.controller.SlurmLoginSpec
+	(*SlurmClusterSpec)(nil),                        // 610: kcore.controller.SlurmClusterSpec
+	(*SlurmNodeStatus)(nil),                         // 611: kcore.controller.SlurmNodeStatus
+	(*SlurmClusterStatus)(nil),                      // 612: kcore.controller.SlurmClusterStatus
+	(*SlurmCluster)(nil),                            // 613: kcore.controller.SlurmCluster
+	(*PlanSlurmClusterRequest)(nil),                 // 614: kcore.controller.PlanSlurmClusterRequest
+	(*PlanSlurmClusterResponse)(nil),                // 615: kcore.controller.PlanSlurmClusterResponse
+	(*CreateSlurmClusterRequest)(nil),               // 616: kcore.controller.CreateSlurmClusterRequest
+	(*CreateSlurmClusterResponse)(nil),              // 617: kcore.controller.CreateSlurmClusterResponse
+	(*GetSlurmClusterRequest)(nil),                  // 618: kcore.controller.GetSlurmClusterRequest
+	(*GetSlurmClusterResponse)(nil),                 // 619: kcore.controller.GetSlurmClusterResponse
+	(*ListSlurmClustersRequest)(nil),                // 620: kcore.controller.ListSlurmClustersRequest
+	(*ListSlurmClustersResponse)(nil),               // 621: kcore.controller.ListSlurmClustersResponse
+	(*DeleteSlurmClusterRequest)(nil),               // 622: kcore.controller.DeleteSlurmClusterRequest
+	(*DeleteSlurmClusterResponse)(nil),              // 623: kcore.controller.DeleteSlurmClusterResponse
+	(*RotateSlurmMungeKeyRequest)(nil),              // 624: kcore.controller.RotateSlurmMungeKeyRequest
+	(*RotateSlurmMungeKeyResponse)(nil),             // 625: kcore.controller.RotateSlurmMungeKeyResponse
+	(*DrainSlurmNodeRequest)(nil),                   // 626: kcore.controller.DrainSlurmNodeRequest
+	(*DrainSlurmNodeResponse)(nil),                  // 627: kcore.controller.DrainSlurmNodeResponse
+	(*ResumeSlurmNodeRequest)(nil),                  // 628: kcore.controller.ResumeSlurmNodeRequest
+	(*ResumeSlurmNodeResponse)(nil),                 // 629: kcore.controller.ResumeSlurmNodeResponse
+	(*PostgresqlHostVolume)(nil),                    // 630: kcore.controller.PostgresqlHostVolume
+	(*PostgresqlMemberSpec)(nil),                    // 631: kcore.controller.PostgresqlMemberSpec
+	(*PostgresqlReplicationSpec)(nil),               // 632: kcore.controller.PostgresqlReplicationSpec
+	(*PostgresqlPatroniSpec)(nil),                   // 633: kcore.controller.PostgresqlPatroniSpec
+	(*PostgresqlVipSpec)(nil),                       // 634: kcore.controller.PostgresqlVipSpec
+	(*PostgresqlRoleSpec)(nil),                      // 635: kcore.controller.PostgresqlRoleSpec
+	(*PostgresqlDatabaseSpec)(nil),                  // 636: kcore.controller.PostgresqlDatabaseSpec
+	(*PostgresqlPorts)(nil),                         // 637: kcore.controller.PostgresqlPorts
+	(*PostgresqlClusterSpec)(nil),                   // 638: kcore.controller.PostgresqlClusterSpec
+	(*PostgresqlClusterStatus)(nil),                 // 639: kcore.controller.PostgresqlClusterStatus
+	(*PostgresqlCluster)(nil),                       // 640: kcore.controller.PostgresqlCluster
+	(*PostgresqlNodePlan)(nil),                      // 641: kcore.controller.PostgresqlNodePlan
+	(*PlanPostgresqlClusterRequest)(nil),            // 642: kcore.controller.PlanPostgresqlClusterRequest
+	(*PlanPostgresqlClusterResponse)(nil),           // 643: kcore.controller.PlanPostgresqlClusterResponse
+	(*CreatePostgresqlClusterRequest)(nil),          // 644: kcore.controller.CreatePostgresqlClusterRequest
+	(*UpdatePostgresqlClusterRequest)(nil),          // 645: kcore.controller.UpdatePostgresqlClusterRequest
+	(*PostgresqlClusterOperationResponse)(nil),      // 646: kcore.controller.PostgresqlClusterOperationResponse
+	(*PostgresqlClusterNameRequest)(nil),            // 647: kcore.controller.PostgresqlClusterNameRequest
+	(*GetPostgresqlClusterRequest)(nil),             // 648: kcore.controller.GetPostgresqlClusterRequest
+	(*GetPostgresqlClusterResponse)(nil),            // 649: kcore.controller.GetPostgresqlClusterResponse
+	(*ListPostgresqlClustersRequest)(nil),           // 650: kcore.controller.ListPostgresqlClustersRequest
+	(*ListPostgresqlClustersResponse)(nil),          // 651: kcore.controller.ListPostgresqlClustersResponse
+	(*DeletePostgresqlClusterRequest)(nil),          // 652: kcore.controller.DeletePostgresqlClusterRequest
+	(*ScalePostgresqlClusterRequest)(nil),           // 653: kcore.controller.ScalePostgresqlClusterRequest
+	(*ReplacePostgresqlMemberRequest)(nil),          // 654: kcore.controller.ReplacePostgresqlMemberRequest
+	(*ReinitPostgresqlMemberRequest)(nil),           // 655: kcore.controller.ReinitPostgresqlMemberRequest
+	(*UpgradePostgresqlClusterRequest)(nil),         // 656: kcore.controller.UpgradePostgresqlClusterRequest
+	(*SwitchoverPostgresqlClusterRequest)(nil),      // 657: kcore.controller.SwitchoverPostgresqlClusterRequest
+	(*FailoverPostgresqlClusterRequest)(nil),        // 658: kcore.controller.FailoverPostgresqlClusterRequest
+	(*SetPostgresqlMaintenanceRequest)(nil),         // 659: kcore.controller.SetPostgresqlMaintenanceRequest
+	(*PostgresqlMemberHealth)(nil),                  // 660: kcore.controller.PostgresqlMemberHealth
+	(*GetPostgresqlClusterHealthResponse)(nil),      // 661: kcore.controller.GetPostgresqlClusterHealthResponse
+	(*ListPostgresqlClusterEventsRequest)(nil),      // 662: kcore.controller.ListPostgresqlClusterEventsRequest
+	(*PostgresqlClusterEvent)(nil),                  // 663: kcore.controller.PostgresqlClusterEvent
+	(*ListPostgresqlClusterEventsResponse)(nil),     // 664: kcore.controller.ListPostgresqlClusterEventsResponse
+	(*PostgresqlOperationStep)(nil),                 // 665: kcore.controller.PostgresqlOperationStep
+	(*PostgresqlOperation)(nil),                     // 666: kcore.controller.PostgresqlOperation
+	(*GetPostgresqlOperationRequest)(nil),           // 667: kcore.controller.GetPostgresqlOperationRequest
+	(*GetPostgresqlOperationResponse)(nil),          // 668: kcore.controller.GetPostgresqlOperationResponse
+	(*ListPostgresqlOperationsRequest)(nil),         // 669: kcore.controller.ListPostgresqlOperationsRequest
+	(*ListPostgresqlOperationsResponse)(nil),        // 670: kcore.controller.ListPostgresqlOperationsResponse
+	(*PostgresqlRoleCredential)(nil),                // 671: kcore.controller.PostgresqlRoleCredential
+	(*GetPostgresqlClusterCredentialsResponse)(nil), // 672: kcore.controller.GetPostgresqlClusterCredentialsResponse
+	(*ConvertVmStorageRequest)(nil),                 // 673: kcore.controller.ConvertVmStorageRequest
+	(*ConvertVmStorageResponse)(nil),                // 674: kcore.controller.ConvertVmStorageResponse
+	(*CopyVolumeToClusterRequest)(nil),              // 675: kcore.controller.CopyVolumeToClusterRequest
+	(*CopyVolumeToClusterResponse)(nil),             // 676: kcore.controller.CopyVolumeToClusterResponse
+	nil,                                             // 677: kcore.controller.ContainerSpec.EnvEntry
+	nil,                                             // 678: kcore.controller.ContainerSpec.LabelsEntry
+	nil,                                             // 679: kcore.controller.UpdateVmRequest.LabelsEntry
+	nil,                                             // 680: kcore.controller.CreateWorkloadRequest.NodeLabelsEntry
+	nil,                                             // 681: kcore.controller.GetWorkloadResponse.NodeLabelsEntry
+	nil,                                             // 682: kcore.controller.VmInfo.LabelsEntry
+	nil,                                             // 683: kcore.controller.VmSpec.LabelsEntry
+	nil,                                             // 684: kcore.controller.KubernetesClusterStatus.NodeVersionsEntry
+	nil,                                             // 685: kcore.controller.PostgresqlClusterSpec.ParametersEntry
+	(*timestamppb.Timestamp)(nil),                   // 686: google.protobuf.Timestamp
+	(*api.GetApiInfoRequest)(nil),                   // 687: kcore.api.GetApiInfoRequest
+	(*api.ApiInfo)(nil),                             // 688: kcore.api.ApiInfo
 }
 var file_controller_proto_depIdxs = []int32{
 	44,  // 0: kcore.controller.RegisterNodeRequest.capacity:type_name -> kcore.controller.NodeCapacity
@@ -47752,12 +47965,12 @@ var file_controller_proto_depIdxs = []int32{
 	39,  // 6: kcore.controller.HeartbeatResponse.vm_monitors:type_name -> kcore.controller.VmMonitor
 	118, // 7: kcore.controller.SyncVmStateRequest.vms:type_name -> kcore.controller.VmInfo
 	49,  // 8: kcore.controller.SyncWorkloadStateRequest.workloads:type_name -> kcore.controller.WorkloadRuntimeInfo
-	676, // 9: kcore.controller.ContainerSpec.env:type_name -> kcore.controller.ContainerSpec.EnvEntry
+	677, // 9: kcore.controller.ContainerSpec.env:type_name -> kcore.controller.ContainerSpec.EnvEntry
 	2,   // 10: kcore.controller.ContainerSpec.desired_state:type_name -> kcore.controller.WorkloadDesiredState
 	46,  // 11: kcore.controller.ContainerSpec.volumes:type_name -> kcore.controller.ContainerVolumeMount
-	677, // 12: kcore.controller.ContainerSpec.labels:type_name -> kcore.controller.ContainerSpec.LabelsEntry
+	678, // 12: kcore.controller.ContainerSpec.labels:type_name -> kcore.controller.ContainerSpec.LabelsEntry
 	3,   // 13: kcore.controller.ContainerInfo.state:type_name -> kcore.controller.ContainerState
-	685, // 14: kcore.controller.ContainerInfo.created_at:type_name -> google.protobuf.Timestamp
+	686, // 14: kcore.controller.ContainerInfo.created_at:type_name -> google.protobuf.Timestamp
 	1,   // 15: kcore.controller.WorkloadRuntimeInfo.kind:type_name -> kcore.controller.WorkloadKind
 	7,   // 16: kcore.controller.WorkloadRuntimeInfo.vm_state:type_name -> kcore.controller.VmState
 	3,   // 17: kcore.controller.WorkloadRuntimeInfo.container_state:type_name -> kcore.controller.ContainerState
@@ -47765,7 +47978,7 @@ var file_controller_proto_depIdxs = []int32{
 	0,   // 19: kcore.controller.CreateVmRequest.storage_backend:type_name -> kcore.controller.StorageBackendType
 	7,   // 20: kcore.controller.CreateVmResponse.state:type_name -> kcore.controller.VmState
 	4,   // 21: kcore.controller.CreateVmResponse.action:type_name -> kcore.controller.ApplyAction
-	678, // 22: kcore.controller.UpdateVmRequest.labels:type_name -> kcore.controller.UpdateVmRequest.LabelsEntry
+	679, // 22: kcore.controller.UpdateVmRequest.labels:type_name -> kcore.controller.UpdateVmRequest.LabelsEntry
 	5,   // 23: kcore.controller.SetVmDesiredStateRequest.desired_state:type_name -> kcore.controller.VmDesiredState
 	7,   // 24: kcore.controller.SetVmDesiredStateResponse.state:type_name -> kcore.controller.VmState
 	144, // 25: kcore.controller.GetVmResponse.spec:type_name -> kcore.controller.VmSpec
@@ -47775,7 +47988,7 @@ var file_controller_proto_depIdxs = []int32{
 	144, // 29: kcore.controller.CreateWorkloadRequest.vm_spec:type_name -> kcore.controller.VmSpec
 	47,  // 30: kcore.controller.CreateWorkloadRequest.container_spec:type_name -> kcore.controller.ContainerSpec
 	0,   // 31: kcore.controller.CreateWorkloadRequest.storage_backend:type_name -> kcore.controller.StorageBackendType
-	679, // 32: kcore.controller.CreateWorkloadRequest.node_labels:type_name -> kcore.controller.CreateWorkloadRequest.NodeLabelsEntry
+	680, // 32: kcore.controller.CreateWorkloadRequest.node_labels:type_name -> kcore.controller.CreateWorkloadRequest.NodeLabelsEntry
 	1,   // 33: kcore.controller.CreateWorkloadResponse.kind:type_name -> kcore.controller.WorkloadKind
 	7,   // 34: kcore.controller.CreateWorkloadResponse.vm_state:type_name -> kcore.controller.VmState
 	3,   // 35: kcore.controller.CreateWorkloadResponse.container_state:type_name -> kcore.controller.ContainerState
@@ -47795,7 +48008,7 @@ var file_controller_proto_depIdxs = []int32{
 	47,  // 49: kcore.controller.GetWorkloadResponse.container_spec:type_name -> kcore.controller.ContainerSpec
 	147, // 50: kcore.controller.GetWorkloadResponse.vm_status:type_name -> kcore.controller.VmStatus
 	48,  // 51: kcore.controller.GetWorkloadResponse.container_info:type_name -> kcore.controller.ContainerInfo
-	680, // 52: kcore.controller.GetWorkloadResponse.node_labels:type_name -> kcore.controller.GetWorkloadResponse.NodeLabelsEntry
+	681, // 52: kcore.controller.GetWorkloadResponse.node_labels:type_name -> kcore.controller.GetWorkloadResponse.NodeLabelsEntry
 	1,   // 53: kcore.controller.ListWorkloadsRequest.kind:type_name -> kcore.controller.WorkloadKind
 	118, // 54: kcore.controller.ListWorkloadsResponse.vms:type_name -> kcore.controller.VmInfo
 	48,  // 55: kcore.controller.ListWorkloadsResponse.containers:type_name -> kcore.controller.ContainerInfo
@@ -47806,7 +48019,7 @@ var file_controller_proto_depIdxs = []int32{
 	93,  // 60: kcore.controller.GetPostgresqlResponse.postgresql:type_name -> kcore.controller.PostgresqlInfo
 	93,  // 61: kcore.controller.ListPostgresqlsResponse.postgresqls:type_name -> kcore.controller.PostgresqlInfo
 	102, // 62: kcore.controller.SecurityGroup.rules:type_name -> kcore.controller.SecurityGroupRule
-	685, // 63: kcore.controller.SecurityGroup.created_at:type_name -> google.protobuf.Timestamp
+	686, // 63: kcore.controller.SecurityGroup.created_at:type_name -> google.protobuf.Timestamp
 	103, // 64: kcore.controller.SecurityGroup.chains:type_name -> kcore.controller.SecurityGroupChain
 	6,   // 65: kcore.controller.SecurityGroupAttachment.target_kind:type_name -> kcore.controller.SecurityGroupTargetKind
 	104, // 66: kcore.controller.CreateSecurityGroupRequest.security_group:type_name -> kcore.controller.SecurityGroup
@@ -47818,8 +48031,8 @@ var file_controller_proto_depIdxs = []int32{
 	6,   // 72: kcore.controller.AttachSecurityGroupRequest.target_kind:type_name -> kcore.controller.SecurityGroupTargetKind
 	6,   // 73: kcore.controller.DetachSecurityGroupRequest.target_kind:type_name -> kcore.controller.SecurityGroupTargetKind
 	7,   // 74: kcore.controller.VmInfo.state:type_name -> kcore.controller.VmState
-	685, // 75: kcore.controller.VmInfo.created_at:type_name -> google.protobuf.Timestamp
-	681, // 76: kcore.controller.VmInfo.labels:type_name -> kcore.controller.VmInfo.LabelsEntry
+	686, // 75: kcore.controller.VmInfo.created_at:type_name -> google.protobuf.Timestamp
+	682, // 76: kcore.controller.VmInfo.labels:type_name -> kcore.controller.VmInfo.LabelsEntry
 	4,   // 77: kcore.controller.PlanNodeSpecResponse.action:type_name -> kcore.controller.ApplyAction
 	4,   // 78: kcore.controller.ApplyNodeSpecResponse.action:type_name -> kcore.controller.ApplyAction
 	125, // 79: kcore.controller.ListNodeSpecsResponse.nodes:type_name -> kcore.controller.NodeSpecRecord
@@ -47831,28 +48044,28 @@ var file_controller_proto_depIdxs = []int32{
 	141, // 85: kcore.controller.ListNodesResponse.nodes:type_name -> kcore.controller.NodeInfo
 	44,  // 86: kcore.controller.NodeInfo.capacity:type_name -> kcore.controller.NodeCapacity
 	45,  // 87: kcore.controller.NodeInfo.usage:type_name -> kcore.controller.NodeUsage
-	685, // 88: kcore.controller.NodeInfo.last_heartbeat:type_name -> google.protobuf.Timestamp
+	686, // 88: kcore.controller.NodeInfo.last_heartbeat:type_name -> google.protobuf.Timestamp
 	0,   // 89: kcore.controller.NodeInfo.storage_backend:type_name -> kcore.controller.StorageBackendType
 	141, // 90: kcore.controller.GetNodeResponse.node:type_name -> kcore.controller.NodeInfo
 	145, // 91: kcore.controller.VmSpec.disks:type_name -> kcore.controller.Disk
 	146, // 92: kcore.controller.VmSpec.nics:type_name -> kcore.controller.Nic
 	5,   // 93: kcore.controller.VmSpec.desired_state:type_name -> kcore.controller.VmDesiredState
-	682, // 94: kcore.controller.VmSpec.labels:type_name -> kcore.controller.VmSpec.LabelsEntry
+	683, // 94: kcore.controller.VmSpec.labels:type_name -> kcore.controller.VmSpec.LabelsEntry
 	7,   // 95: kcore.controller.VmStatus.state:type_name -> kcore.controller.VmState
-	685, // 96: kcore.controller.VmStatus.created_at:type_name -> google.protobuf.Timestamp
-	685, // 97: kcore.controller.VmStatus.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 96: kcore.controller.VmStatus.created_at:type_name -> google.protobuf.Timestamp
+	686, // 97: kcore.controller.VmStatus.updated_at:type_name -> google.protobuf.Timestamp
 	8,   // 98: kcore.controller.LoginResponse.next_step:type_name -> kcore.controller.LoginStep
-	685, // 99: kcore.controller.LoginResponse.pending_expires_at:type_name -> google.protobuf.Timestamp
-	685, // 100: kcore.controller.AuthSession.expires_at:type_name -> google.protobuf.Timestamp
+	686, // 99: kcore.controller.LoginResponse.pending_expires_at:type_name -> google.protobuf.Timestamp
+	686, // 100: kcore.controller.AuthSession.expires_at:type_name -> google.protobuf.Timestamp
 	152, // 101: kcore.controller.VerifySecondFactorResponse.session:type_name -> kcore.controller.AuthSession
 	152, // 102: kcore.controller.ConfirmTotpEnrollmentResponse.session:type_name -> kcore.controller.AuthSession
 	9,   // 103: kcore.controller.WhoAmIResponse.method:type_name -> kcore.controller.AuthMethod
 	10,  // 104: kcore.controller.WhoAmIResponse.effective_role:type_name -> kcore.controller.OperatorRoleKind
 	10,  // 105: kcore.controller.WhoAmIResponse.roles:type_name -> kcore.controller.OperatorRoleKind
-	685, // 106: kcore.controller.WhoAmIResponse.expires_at:type_name -> google.protobuf.Timestamp
-	685, // 107: kcore.controller.AuthTokenInfo.created_at:type_name -> google.protobuf.Timestamp
-	685, // 108: kcore.controller.AuthTokenInfo.expires_at:type_name -> google.protobuf.Timestamp
-	685, // 109: kcore.controller.AuthTokenInfo.last_used_at:type_name -> google.protobuf.Timestamp
+	686, // 106: kcore.controller.WhoAmIResponse.expires_at:type_name -> google.protobuf.Timestamp
+	686, // 107: kcore.controller.AuthTokenInfo.created_at:type_name -> google.protobuf.Timestamp
+	686, // 108: kcore.controller.AuthTokenInfo.expires_at:type_name -> google.protobuf.Timestamp
+	686, // 109: kcore.controller.AuthTokenInfo.last_used_at:type_name -> google.protobuf.Timestamp
 	10,  // 110: kcore.controller.AuthTokenInfo.max_role:type_name -> kcore.controller.OperatorRoleKind
 	165, // 111: kcore.controller.ListSessionsResponse.sessions:type_name -> kcore.controller.AuthTokenInfo
 	10,  // 112: kcore.controller.CreateApiTokenRequest.max_role:type_name -> kcore.controller.OperatorRoleKind
@@ -47865,14 +48078,14 @@ var file_controller_proto_depIdxs = []int32{
 	4,   // 119: kcore.controller.CreateSshKeyResponse.action:type_name -> kcore.controller.ApplyAction
 	202, // 120: kcore.controller.ListSshKeysResponse.keys:type_name -> kcore.controller.SshKeyInfo
 	202, // 121: kcore.controller.GetSshKeyResponse.key:type_name -> kcore.controller.SshKeyInfo
-	685, // 122: kcore.controller.SshKeyInfo.created_at:type_name -> google.protobuf.Timestamp
+	686, // 122: kcore.controller.SshKeyInfo.created_at:type_name -> google.protobuf.Timestamp
 	208, // 123: kcore.controller.NodeLiveMigrateReceiveStatus.state:type_name -> kcore.controller.LiveMigrateReceiveState
 	209, // 124: kcore.controller.GetLiveMigrateReceiveStatusResponse.nodes:type_name -> kcore.controller.NodeLiveMigrateReceiveStatus
 	208, // 125: kcore.controller.ResetLiveMigrateReceiveResponse.observed:type_name -> kcore.controller.LiveMigrateReceiveState
 	230, // 126: kcore.controller.ListHaEventsResponse.events:type_name -> kcore.controller.HaEvent
 	246, // 127: kcore.controller.ListAuditEventsResponse.events:type_name -> kcore.controller.AuditEvent
-	685, // 128: kcore.controller.Operator.created_at:type_name -> google.protobuf.Timestamp
-	685, // 129: kcore.controller.Operator.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 128: kcore.controller.Operator.created_at:type_name -> google.protobuf.Timestamp
+	686, // 129: kcore.controller.Operator.updated_at:type_name -> google.protobuf.Timestamp
 	10,  // 130: kcore.controller.Operator.roles:type_name -> kcore.controller.OperatorRoleKind
 	253, // 131: kcore.controller.CreateOperatorResponse.operator:type_name -> kcore.controller.Operator
 	253, // 132: kcore.controller.ListOperatorsResponse.operators:type_name -> kcore.controller.Operator
@@ -47900,13 +48113,13 @@ var file_controller_proto_depIdxs = []int32{
 	289, // 154: kcore.controller.AttachVolumeResponse.volume:type_name -> kcore.controller.VolumeInfo
 	289, // 155: kcore.controller.AttachSharedFilesystemResponse.volume:type_name -> kcore.controller.VolumeInfo
 	289, // 156: kcore.controller.DetachVolumeResponse.volume:type_name -> kcore.controller.VolumeInfo
-	685, // 157: kcore.controller.VmOperation.started_at:type_name -> google.protobuf.Timestamp
-	685, // 158: kcore.controller.VmOperation.updated_at:type_name -> google.protobuf.Timestamp
-	685, // 159: kcore.controller.VmOperation.finished_at:type_name -> google.protobuf.Timestamp
+	686, // 157: kcore.controller.VmOperation.started_at:type_name -> google.protobuf.Timestamp
+	686, // 158: kcore.controller.VmOperation.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 159: kcore.controller.VmOperation.finished_at:type_name -> google.protobuf.Timestamp
 	302, // 160: kcore.controller.ListVmOperationsResponse.operations:type_name -> kcore.controller.VmOperation
 	302, // 161: kcore.controller.GetVmOperationResponse.operation:type_name -> kcore.controller.VmOperation
 	302, // 162: kcore.controller.CancelVmOperationResponse.operation:type_name -> kcore.controller.VmOperation
-	685, // 163: kcore.controller.VolumeSnapshotInfo.created_at:type_name -> google.protobuf.Timestamp
+	686, // 163: kcore.controller.VolumeSnapshotInfo.created_at:type_name -> google.protobuf.Timestamp
 	309, // 164: kcore.controller.CreateVolumeSnapshotResponse.snapshot:type_name -> kcore.controller.VolumeSnapshotInfo
 	309, // 165: kcore.controller.ListVolumeSnapshotsResponse.snapshots:type_name -> kcore.controller.VolumeSnapshotInfo
 	320, // 166: kcore.controller.CreateSnapshotPolicyRequest.policy:type_name -> kcore.controller.SnapshotPolicy
@@ -47922,10 +48135,10 @@ var file_controller_proto_depIdxs = []int32{
 	289, // 176: kcore.controller.UnmountVolumeResponse.volume:type_name -> kcore.controller.VolumeInfo
 	289, // 177: kcore.controller.ResizeVolumeResponse.volume:type_name -> kcore.controller.VolumeInfo
 	289, // 178: kcore.controller.EncryptVolumeResponse.volume:type_name -> kcore.controller.VolumeInfo
-	685, // 179: kcore.controller.DiskLayout.created_at:type_name -> google.protobuf.Timestamp
-	685, // 180: kcore.controller.DiskLayout.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 179: kcore.controller.DiskLayout.created_at:type_name -> google.protobuf.Timestamp
+	686, // 180: kcore.controller.DiskLayout.updated_at:type_name -> google.protobuf.Timestamp
 	11,  // 181: kcore.controller.DiskLayoutStatus.phase:type_name -> kcore.controller.DiskLayoutPhase
-	685, // 182: kcore.controller.DiskLayoutStatus.last_transition_at:type_name -> google.protobuf.Timestamp
+	686, // 182: kcore.controller.DiskLayoutStatus.last_transition_at:type_name -> google.protobuf.Timestamp
 	359, // 183: kcore.controller.CreateDiskLayoutRequest.disk_layout:type_name -> kcore.controller.DiskLayout
 	359, // 184: kcore.controller.CreateDiskLayoutResponse.disk_layout:type_name -> kcore.controller.DiskLayout
 	4,   // 185: kcore.controller.CreateDiskLayoutResponse.action:type_name -> kcore.controller.ApplyAction
@@ -47945,10 +48158,10 @@ var file_controller_proto_depIdxs = []int32{
 	376, // 199: kcore.controller.ClusterUpdate.spec:type_name -> kcore.controller.ClusterUpdateSpec
 	15,  // 200: kcore.controller.ClusterUpdate.phase:type_name -> kcore.controller.ClusterUpdatePhase
 	16,  // 201: kcore.controller.ClusterUpdate.approval_status:type_name -> kcore.controller.ClusterUpdateApprovalStatus
-	685, // 202: kcore.controller.ClusterUpdate.created_at:type_name -> google.protobuf.Timestamp
-	685, // 203: kcore.controller.ClusterUpdate.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 202: kcore.controller.ClusterUpdate.created_at:type_name -> google.protobuf.Timestamp
+	686, // 203: kcore.controller.ClusterUpdate.updated_at:type_name -> google.protobuf.Timestamp
 	17,  // 204: kcore.controller.NodeUpdateStatus.phase:type_name -> kcore.controller.NodeUpdatePhase
-	685, // 205: kcore.controller.NodeUpdateStatus.last_transition_at:type_name -> google.protobuf.Timestamp
+	686, // 205: kcore.controller.NodeUpdateStatus.last_transition_at:type_name -> google.protobuf.Timestamp
 	376, // 206: kcore.controller.CreateClusterUpdateRequest.spec:type_name -> kcore.controller.ClusterUpdateSpec
 	377, // 207: kcore.controller.CreateClusterUpdateResponse.cluster_update:type_name -> kcore.controller.ClusterUpdate
 	4,   // 208: kcore.controller.CreateClusterUpdateResponse.action:type_name -> kcore.controller.ApplyAction
@@ -47964,727 +48177,728 @@ var file_controller_proto_depIdxs = []int32{
 	17,  // 218: kcore.controller.NodeVersion.phase:type_name -> kcore.controller.NodeUpdatePhase
 	15,  // 219: kcore.controller.GetClusterVersionResponse.phase:type_name -> kcore.controller.ClusterUpdatePhase
 	401, // 220: kcore.controller.GetClusterVersionResponse.nodes:type_name -> kcore.controller.NodeVersion
-	411, // 221: kcore.controller.CephExternalSpec.croit:type_name -> kcore.controller.CephExternalCroitSpec
+	412, // 221: kcore.controller.CephExternalSpec.croit:type_name -> kcore.controller.CephExternalCroitSpec
 	407, // 222: kcore.controller.CephClusterSpec.nodes:type_name -> kcore.controller.CephClusterNodeSpec
 	409, // 223: kcore.controller.CephClusterSpec.pools:type_name -> kcore.controller.CephPoolSpec
-	410, // 224: kcore.controller.CephClusterSpec.recovery:type_name -> kcore.controller.CephRecoverySpec
-	412, // 225: kcore.controller.CephClusterSpec.external:type_name -> kcore.controller.CephExternalSpec
+	411, // 224: kcore.controller.CephClusterSpec.recovery:type_name -> kcore.controller.CephRecoverySpec
+	413, // 225: kcore.controller.CephClusterSpec.external:type_name -> kcore.controller.CephExternalSpec
 	408, // 226: kcore.controller.CephClusterSpec.mirroring:type_name -> kcore.controller.CephMirroringSpec
-	414, // 227: kcore.controller.CephTypedHealth.pgs_by_state:type_name -> kcore.controller.CephPgStateCount
-	415, // 228: kcore.controller.CephTypedHealth.checks:type_name -> kcore.controller.CephHealthCheck
-	18,  // 229: kcore.controller.CephClusterStatus.phase:type_name -> kcore.controller.CephClusterPhase
-	685, // 230: kcore.controller.CephClusterStatus.last_transition_at:type_name -> google.protobuf.Timestamp
-	416, // 231: kcore.controller.CephClusterStatus.typed_health:type_name -> kcore.controller.CephTypedHealth
-	413, // 232: kcore.controller.CephCluster.spec:type_name -> kcore.controller.CephClusterSpec
-	417, // 233: kcore.controller.CephCluster.status:type_name -> kcore.controller.CephClusterStatus
-	685, // 234: kcore.controller.CephCluster.created_at:type_name -> google.protobuf.Timestamp
-	685, // 235: kcore.controller.CephCluster.updated_at:type_name -> google.protobuf.Timestamp
-	418, // 236: kcore.controller.PlanCephClusterRequest.ceph_cluster:type_name -> kcore.controller.CephCluster
-	420, // 237: kcore.controller.PlanCephClusterResponse.nodes:type_name -> kcore.controller.CephNodePlanResult
-	418, // 238: kcore.controller.CreateCephClusterRequest.ceph_cluster:type_name -> kcore.controller.CephCluster
-	418, // 239: kcore.controller.CreateCephClusterResponse.ceph_cluster:type_name -> kcore.controller.CephCluster
-	4,   // 240: kcore.controller.CreateCephClusterResponse.action:type_name -> kcore.controller.ApplyAction
-	418, // 241: kcore.controller.GetCephClusterResponse.ceph_cluster:type_name -> kcore.controller.CephCluster
-	418, // 242: kcore.controller.ListCephClustersResponse.ceph_clusters:type_name -> kcore.controller.CephCluster
-	447, // 243: kcore.controller.GetCephClusterCapacityResponse.by_class:type_name -> kcore.controller.CephDeviceClassCapacity
-	448, // 244: kcore.controller.GetCephClusterCapacityResponse.pools:type_name -> kcore.controller.CephPoolCapacity
-	433, // 245: kcore.controller.SetCephDashboardCredentialsResponse.credentials:type_name -> kcore.controller.GetCephDashboardCredentialsResponse
-	442, // 246: kcore.controller.ListVolumeTrashResponse.entries:type_name -> kcore.controller.VolumeTrashEntry
-	449, // 247: kcore.controller.SharedFilesystemSpec.clients:type_name -> kcore.controller.SharedFilesystemClientSpec
-	19,  // 248: kcore.controller.SharedFilesystemStatus.phase:type_name -> kcore.controller.SharedFilesystemPhase
-	685, // 249: kcore.controller.SharedFilesystemStatus.last_transition_at:type_name -> google.protobuf.Timestamp
-	450, // 250: kcore.controller.SharedFilesystem.spec:type_name -> kcore.controller.SharedFilesystemSpec
-	451, // 251: kcore.controller.SharedFilesystem.status:type_name -> kcore.controller.SharedFilesystemStatus
-	685, // 252: kcore.controller.SharedFilesystem.created_at:type_name -> google.protobuf.Timestamp
-	685, // 253: kcore.controller.SharedFilesystem.updated_at:type_name -> google.protobuf.Timestamp
-	452, // 254: kcore.controller.CreateSharedFilesystemRequest.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
-	452, // 255: kcore.controller.CreateSharedFilesystemResponse.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
-	4,   // 256: kcore.controller.CreateSharedFilesystemResponse.action:type_name -> kcore.controller.ApplyAction
-	452, // 257: kcore.controller.GetSharedFilesystemResponse.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
-	452, // 258: kcore.controller.ListSharedFilesystemsResponse.shared_filesystems:type_name -> kcore.controller.SharedFilesystem
-	20,  // 259: kcore.controller.ObjectStoreStatus.phase:type_name -> kcore.controller.ObjectStorePhase
-	685, // 260: kcore.controller.ObjectStoreStatus.last_transition_at:type_name -> google.protobuf.Timestamp
-	461, // 261: kcore.controller.ObjectStore.spec:type_name -> kcore.controller.ObjectStoreSpec
-	462, // 262: kcore.controller.ObjectStore.status:type_name -> kcore.controller.ObjectStoreStatus
-	685, // 263: kcore.controller.ObjectStore.created_at:type_name -> google.protobuf.Timestamp
-	685, // 264: kcore.controller.ObjectStore.updated_at:type_name -> google.protobuf.Timestamp
-	463, // 265: kcore.controller.CreateObjectStoreRequest.object_store:type_name -> kcore.controller.ObjectStore
-	463, // 266: kcore.controller.CreateObjectStoreResponse.object_store:type_name -> kcore.controller.ObjectStore
-	4,   // 267: kcore.controller.CreateObjectStoreResponse.action:type_name -> kcore.controller.ApplyAction
-	463, // 268: kcore.controller.GetObjectStoreResponse.object_store:type_name -> kcore.controller.ObjectStore
-	463, // 269: kcore.controller.ListObjectStoresResponse.object_stores:type_name -> kcore.controller.ObjectStore
-	472, // 270: kcore.controller.ObjectUser.spec:type_name -> kcore.controller.ObjectUserSpec
-	685, // 271: kcore.controller.ObjectUser.created_at:type_name -> google.protobuf.Timestamp
-	473, // 272: kcore.controller.CreateObjectUserRequest.object_user:type_name -> kcore.controller.ObjectUser
-	473, // 273: kcore.controller.CreateObjectUserResponse.object_user:type_name -> kcore.controller.ObjectUser
-	685, // 274: kcore.controller.CertificateInfo.not_before:type_name -> google.protobuf.Timestamp
-	685, // 275: kcore.controller.CertificateInfo.not_after:type_name -> google.protobuf.Timestamp
-	685, // 276: kcore.controller.CertificateInfo.issued_at:type_name -> google.protobuf.Timestamp
-	22,  // 277: kcore.controller.CertificateInfo.status:type_name -> kcore.controller.CertificateStatus
-	21,  // 278: kcore.controller.CertificateInfo.revocation_reason:type_name -> kcore.controller.RevocationReason
-	685, // 279: kcore.controller.CertificateInfo.revoked_at:type_name -> google.protobuf.Timestamp
-	685, // 280: kcore.controller.SignNodeCsrResponse.not_after:type_name -> google.protobuf.Timestamp
-	482, // 281: kcore.controller.RotateNodeCertsResponse.results:type_name -> kcore.controller.NodeCertRotationResult
-	22,  // 282: kcore.controller.ListCertificatesRequest.status:type_name -> kcore.controller.CertificateStatus
-	478, // 283: kcore.controller.ListCertificatesResponse.certificates:type_name -> kcore.controller.CertificateInfo
-	21,  // 284: kcore.controller.RevokeCertificateRequest.reason:type_name -> kcore.controller.RevocationReason
-	478, // 285: kcore.controller.RevokeCertificateResponse.revoked:type_name -> kcore.controller.CertificateInfo
-	685, // 286: kcore.controller.GetCrlResponse.this_update:type_name -> google.protobuf.Timestamp
-	685, // 287: kcore.controller.GetCrlResponse.next_update:type_name -> google.protobuf.Timestamp
-	685, // 288: kcore.controller.GetPkiStatusResponse.crl_this_update:type_name -> google.protobuf.Timestamp
-	685, // 289: kcore.controller.GetPkiStatusResponse.crl_next_update:type_name -> google.protobuf.Timestamp
-	685, // 290: kcore.controller.GetPkiStatusResponse.sub_ca_not_after:type_name -> google.protobuf.Timestamp
-	478, // 291: kcore.controller.GetPkiStatusResponse.soonest_expiring:type_name -> kcore.controller.CertificateInfo
-	495, // 292: kcore.controller.KubernetesLocalProvisioner.volumes:type_name -> kcore.controller.KubernetesHostVolume
-	492, // 293: kcore.controller.KubernetesClusterSpec.cilium_config:type_name -> kcore.controller.CiliumConfig
-	493, // 294: kcore.controller.KubernetesClusterSpec.control_plane_nodes:type_name -> kcore.controller.KubernetesNodeSpec
-	493, // 295: kcore.controller.KubernetesClusterSpec.worker_nodes:type_name -> kcore.controller.KubernetesNodeSpec
-	494, // 296: kcore.controller.KubernetesClusterSpec.high_availability:type_name -> kcore.controller.HighAvailabilityConfig
-	496, // 297: kcore.controller.KubernetesClusterSpec.local_provisioner:type_name -> kcore.controller.KubernetesLocalProvisioner
-	500, // 298: kcore.controller.KubernetesClusterSpec.storage_ceph:type_name -> kcore.controller.KubernetesCephStorage
-	498, // 299: kcore.controller.KubernetesClusterSpec.oidc:type_name -> kcore.controller.KubernetesOidc
-	499, // 300: kcore.controller.KubernetesClusterSpec.cert:type_name -> kcore.controller.KubernetesCertPolicy
-	685, // 301: kcore.controller.KubernetesClusterStatus.last_updated:type_name -> google.protobuf.Timestamp
-	683, // 302: kcore.controller.KubernetesClusterStatus.node_versions:type_name -> kcore.controller.KubernetesClusterStatus.NodeVersionsEntry
-	497, // 303: kcore.controller.KubernetesCluster.spec:type_name -> kcore.controller.KubernetesClusterSpec
-	501, // 304: kcore.controller.KubernetesCluster.status:type_name -> kcore.controller.KubernetesClusterStatus
-	497, // 305: kcore.controller.PlanKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
-	504, // 306: kcore.controller.PlanKubernetesClusterResponse.node_plans:type_name -> kcore.controller.NodePlanResult
-	497, // 307: kcore.controller.CreateKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
-	502, // 308: kcore.controller.CreateKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	497, // 309: kcore.controller.UpdateKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
-	502, // 310: kcore.controller.UpdateKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	502, // 311: kcore.controller.GetKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	502, // 312: kcore.controller.ListKubernetesClustersResponse.clusters:type_name -> kcore.controller.KubernetesCluster
-	493, // 313: kcore.controller.ScaleKubernetesClusterRequest.add_nodes:type_name -> kcore.controller.KubernetesNodeSpec
-	502, // 314: kcore.controller.ScaleKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	519, // 315: kcore.controller.GetKubernetesClusterHealthResponse.node_health:type_name -> kcore.controller.NodeHealth
-	23,  // 316: kcore.controller.RotateKubernetesCaRequest.step:type_name -> kcore.controller.KubernetesCaRotationStep
-	529, // 317: kcore.controller.CreateKubernetesBackupResponse.snapshot:type_name -> kcore.controller.KubernetesEtcdSnapshot
-	529, // 318: kcore.controller.ListKubernetesBackupsResponse.snapshots:type_name -> kcore.controller.KubernetesEtcdSnapshot
-	502, // 319: kcore.controller.RestoreKubernetesBackupResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	502, // 320: kcore.controller.RollbackKubernetesUpgradeResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	502, // 321: kcore.controller.ReplaceKubernetesNodeResponse.cluster:type_name -> kcore.controller.KubernetesCluster
-	542, // 322: kcore.controller.IngressNodeStatus.certs:type_name -> kcore.controller.IngressCertStatus
-	543, // 323: kcore.controller.IngressNodeStatus.upstreams:type_name -> kcore.controller.IngressUpstreamHealth
-	544, // 324: kcore.controller.IngressGatewayStatus.nodes:type_name -> kcore.controller.IngressNodeStatus
-	545, // 325: kcore.controller.IngressGateway.status:type_name -> kcore.controller.IngressGatewayStatus
-	685, // 326: kcore.controller.IngressGateway.created_at:type_name -> google.protobuf.Timestamp
-	685, // 327: kcore.controller.IngressGateway.updated_at:type_name -> google.protobuf.Timestamp
-	542, // 328: kcore.controller.IngressRouteStatus.certs:type_name -> kcore.controller.IngressCertStatus
-	543, // 329: kcore.controller.IngressRouteStatus.upstreams:type_name -> kcore.controller.IngressUpstreamHealth
-	547, // 330: kcore.controller.IngressRoute.status:type_name -> kcore.controller.IngressRouteStatus
-	685, // 331: kcore.controller.IngressRoute.created_at:type_name -> google.protobuf.Timestamp
-	685, // 332: kcore.controller.IngressRoute.updated_at:type_name -> google.protobuf.Timestamp
-	685, // 333: kcore.controller.WafPolicy.created_at:type_name -> google.protobuf.Timestamp
-	685, // 334: kcore.controller.WafPolicy.updated_at:type_name -> google.protobuf.Timestamp
-	685, // 335: kcore.controller.WafEvent.created_at:type_name -> google.protobuf.Timestamp
-	551, // 336: kcore.controller.PlanIngressRequest.documents:type_name -> kcore.controller.IngressDocument
-	553, // 337: kcore.controller.PlanIngressResponse.nodes:type_name -> kcore.controller.PlanIngressNode
-	546, // 338: kcore.controller.CreateIngressGatewayResponse.gateway:type_name -> kcore.controller.IngressGateway
-	4,   // 339: kcore.controller.CreateIngressGatewayResponse.action:type_name -> kcore.controller.ApplyAction
-	546, // 340: kcore.controller.GetIngressGatewayResponse.gateway:type_name -> kcore.controller.IngressGateway
-	546, // 341: kcore.controller.ListIngressGatewaysResponse.gateways:type_name -> kcore.controller.IngressGateway
-	548, // 342: kcore.controller.CreateIngressRouteResponse.route:type_name -> kcore.controller.IngressRoute
-	4,   // 343: kcore.controller.CreateIngressRouteResponse.action:type_name -> kcore.controller.ApplyAction
-	548, // 344: kcore.controller.GetIngressRouteResponse.route:type_name -> kcore.controller.IngressRoute
-	548, // 345: kcore.controller.ListIngressRoutesResponse.routes:type_name -> kcore.controller.IngressRoute
-	548, // 346: kcore.controller.SetIngressRouteWafModeResponse.route:type_name -> kcore.controller.IngressRoute
-	549, // 347: kcore.controller.CreateWafPolicyResponse.policy:type_name -> kcore.controller.WafPolicy
-	4,   // 348: kcore.controller.CreateWafPolicyResponse.action:type_name -> kcore.controller.ApplyAction
-	549, // 349: kcore.controller.GetWafPolicyResponse.policy:type_name -> kcore.controller.WafPolicy
-	549, // 350: kcore.controller.ListWafPoliciesResponse.policies:type_name -> kcore.controller.WafPolicy
-	550, // 351: kcore.controller.ListWafEventsResponse.events:type_name -> kcore.controller.WafEvent
-	550, // 352: kcore.controller.ReportWafEventsRequest.events:type_name -> kcore.controller.WafEvent
-	587, // 353: kcore.controller.MailServer.status:type_name -> kcore.controller.MailServerStatus
-	685, // 354: kcore.controller.MailServer.created_at:type_name -> google.protobuf.Timestamp
-	685, // 355: kcore.controller.MailServer.updated_at:type_name -> google.protobuf.Timestamp
-	4,   // 356: kcore.controller.PlanMailResponse.action:type_name -> kcore.controller.ApplyAction
-	588, // 357: kcore.controller.CreateMailServerResponse.server:type_name -> kcore.controller.MailServer
-	4,   // 358: kcore.controller.CreateMailServerResponse.action:type_name -> kcore.controller.ApplyAction
-	588, // 359: kcore.controller.GetMailServerResponse.server:type_name -> kcore.controller.MailServer
-	588, // 360: kcore.controller.ListMailServersResponse.servers:type_name -> kcore.controller.MailServer
-	602, // 361: kcore.controller.SlurmComputeSpec.reserve:type_name -> kcore.controller.SlurmReserveSpec
-	601, // 362: kcore.controller.SlurmClusterSpec.controller:type_name -> kcore.controller.SlurmControllerSpec
-	601, // 363: kcore.controller.SlurmClusterSpec.backup_controller:type_name -> kcore.controller.SlurmControllerSpec
-	608, // 364: kcore.controller.SlurmClusterSpec.login:type_name -> kcore.controller.SlurmLoginSpec
-	607, // 365: kcore.controller.SlurmClusterSpec.accounting:type_name -> kcore.controller.SlurmAccountingSpec
-	603, // 366: kcore.controller.SlurmClusterSpec.compute:type_name -> kcore.controller.SlurmComputeSpec
-	604, // 367: kcore.controller.SlurmClusterSpec.partitions:type_name -> kcore.controller.SlurmPartitionSpec
-	605, // 368: kcore.controller.SlurmClusterSpec.users:type_name -> kcore.controller.SlurmUserSpec
-	606, // 369: kcore.controller.SlurmClusterSpec.storage:type_name -> kcore.controller.SlurmStorageSpec
-	610, // 370: kcore.controller.SlurmClusterStatus.nodes:type_name -> kcore.controller.SlurmNodeStatus
-	609, // 371: kcore.controller.SlurmCluster.spec:type_name -> kcore.controller.SlurmClusterSpec
-	611, // 372: kcore.controller.SlurmCluster.status:type_name -> kcore.controller.SlurmClusterStatus
-	685, // 373: kcore.controller.SlurmCluster.created_at:type_name -> google.protobuf.Timestamp
-	685, // 374: kcore.controller.SlurmCluster.updated_at:type_name -> google.protobuf.Timestamp
-	609, // 375: kcore.controller.PlanSlurmClusterRequest.spec:type_name -> kcore.controller.SlurmClusterSpec
-	504, // 376: kcore.controller.PlanSlurmClusterResponse.node_plans:type_name -> kcore.controller.NodePlanResult
-	609, // 377: kcore.controller.CreateSlurmClusterRequest.spec:type_name -> kcore.controller.SlurmClusterSpec
-	612, // 378: kcore.controller.CreateSlurmClusterResponse.cluster:type_name -> kcore.controller.SlurmCluster
-	4,   // 379: kcore.controller.CreateSlurmClusterResponse.action:type_name -> kcore.controller.ApplyAction
-	612, // 380: kcore.controller.GetSlurmClusterResponse.cluster:type_name -> kcore.controller.SlurmCluster
-	612, // 381: kcore.controller.ListSlurmClustersResponse.clusters:type_name -> kcore.controller.SlurmCluster
-	629, // 382: kcore.controller.PostgresqlMemberSpec.data_volume:type_name -> kcore.controller.PostgresqlHostVolume
-	629, // 383: kcore.controller.PostgresqlMemberSpec.wal_volume:type_name -> kcore.controller.PostgresqlHostVolume
-	629, // 384: kcore.controller.PostgresqlMemberSpec.etcd_volume:type_name -> kcore.controller.PostgresqlHostVolume
-	630, // 385: kcore.controller.PostgresqlClusterSpec.members:type_name -> kcore.controller.PostgresqlMemberSpec
-	631, // 386: kcore.controller.PostgresqlClusterSpec.replication:type_name -> kcore.controller.PostgresqlReplicationSpec
-	632, // 387: kcore.controller.PostgresqlClusterSpec.patroni:type_name -> kcore.controller.PostgresqlPatroniSpec
-	633, // 388: kcore.controller.PostgresqlClusterSpec.vip:type_name -> kcore.controller.PostgresqlVipSpec
-	684, // 389: kcore.controller.PostgresqlClusterSpec.parameters:type_name -> kcore.controller.PostgresqlClusterSpec.ParametersEntry
-	634, // 390: kcore.controller.PostgresqlClusterSpec.roles:type_name -> kcore.controller.PostgresqlRoleSpec
-	635, // 391: kcore.controller.PostgresqlClusterSpec.databases:type_name -> kcore.controller.PostgresqlDatabaseSpec
-	636, // 392: kcore.controller.PostgresqlClusterSpec.ports:type_name -> kcore.controller.PostgresqlPorts
-	637, // 393: kcore.controller.PostgresqlCluster.spec:type_name -> kcore.controller.PostgresqlClusterSpec
-	638, // 394: kcore.controller.PostgresqlCluster.status:type_name -> kcore.controller.PostgresqlClusterStatus
-	637, // 395: kcore.controller.PlanPostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
-	640, // 396: kcore.controller.PlanPostgresqlClusterResponse.node_plans:type_name -> kcore.controller.PostgresqlNodePlan
-	637, // 397: kcore.controller.CreatePostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
-	637, // 398: kcore.controller.UpdatePostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
-	639, // 399: kcore.controller.PostgresqlClusterOperationResponse.cluster:type_name -> kcore.controller.PostgresqlCluster
-	639, // 400: kcore.controller.GetPostgresqlClusterResponse.cluster:type_name -> kcore.controller.PostgresqlCluster
-	639, // 401: kcore.controller.ListPostgresqlClustersResponse.clusters:type_name -> kcore.controller.PostgresqlCluster
-	630, // 402: kcore.controller.ScalePostgresqlClusterRequest.add_members:type_name -> kcore.controller.PostgresqlMemberSpec
-	630, // 403: kcore.controller.ReplacePostgresqlMemberRequest.new_member:type_name -> kcore.controller.PostgresqlMemberSpec
-	659, // 404: kcore.controller.GetPostgresqlClusterHealthResponse.members:type_name -> kcore.controller.PostgresqlMemberHealth
-	662, // 405: kcore.controller.ListPostgresqlClusterEventsResponse.events:type_name -> kcore.controller.PostgresqlClusterEvent
-	664, // 406: kcore.controller.PostgresqlOperation.steps:type_name -> kcore.controller.PostgresqlOperationStep
-	665, // 407: kcore.controller.GetPostgresqlOperationResponse.operation:type_name -> kcore.controller.PostgresqlOperation
-	665, // 408: kcore.controller.ListPostgresqlOperationsResponse.operations:type_name -> kcore.controller.PostgresqlOperation
-	670, // 409: kcore.controller.GetPostgresqlClusterCredentialsResponse.roles:type_name -> kcore.controller.PostgresqlRoleCredential
-	289, // 410: kcore.controller.CopyVolumeToClusterResponse.volume:type_name -> kcore.controller.VolumeInfo
-	686, // 411: kcore.controller.Controller.GetApiInfo:input_type -> kcore.api.GetApiInfoRequest
-	25,  // 412: kcore.controller.Controller.RegisterNode:input_type -> kcore.controller.RegisterNodeRequest
-	27,  // 413: kcore.controller.Controller.Heartbeat:input_type -> kcore.controller.HeartbeatRequest
-	40,  // 414: kcore.controller.Controller.SyncVmState:input_type -> kcore.controller.SyncVmStateRequest
-	42,  // 415: kcore.controller.Controller.SyncWorkloadState:input_type -> kcore.controller.SyncWorkloadStateRequest
-	50,  // 416: kcore.controller.Controller.CreateVm:input_type -> kcore.controller.CreateVmRequest
-	52,  // 417: kcore.controller.Controller.UpdateVm:input_type -> kcore.controller.UpdateVmRequest
-	54,  // 418: kcore.controller.Controller.DeleteVm:input_type -> kcore.controller.DeleteVmRequest
-	56,  // 419: kcore.controller.Controller.SetVmDesiredState:input_type -> kcore.controller.SetVmDesiredStateRequest
-	58,  // 420: kcore.controller.Controller.GetVm:input_type -> kcore.controller.GetVmRequest
-	60,  // 421: kcore.controller.Controller.ListVms:input_type -> kcore.controller.ListVmsRequest
-	62,  // 422: kcore.controller.Controller.AttachVmConsole:input_type -> kcore.controller.ConsoleMessage
-	63,  // 423: kcore.controller.Controller.OpenVmConsole:input_type -> kcore.controller.OpenVmConsoleRequest
-	65,  // 424: kcore.controller.Controller.SendVmConsoleInput:input_type -> kcore.controller.SendVmConsoleInputRequest
-	67,  // 425: kcore.controller.Controller.CreateWorkload:input_type -> kcore.controller.CreateWorkloadRequest
-	69,  // 426: kcore.controller.Controller.DeleteWorkload:input_type -> kcore.controller.DeleteWorkloadRequest
-	80,  // 427: kcore.controller.Controller.SetWorkloadDesiredState:input_type -> kcore.controller.SetWorkloadDesiredStateRequest
-	82,  // 428: kcore.controller.Controller.GetWorkload:input_type -> kcore.controller.GetWorkloadRequest
-	84,  // 429: kcore.controller.Controller.ListWorkloads:input_type -> kcore.controller.ListWorkloadsRequest
-	70,  // 430: kcore.controller.Controller.GetContainerLogs:input_type -> kcore.controller.GetContainerLogsRequest
-	73,  // 431: kcore.controller.Controller.CreateRegistryCredential:input_type -> kcore.controller.CreateRegistryCredentialRequest
-	75,  // 432: kcore.controller.Controller.ListRegistryCredentials:input_type -> kcore.controller.ListRegistryCredentialsRequest
-	77,  // 433: kcore.controller.Controller.DeleteRegistryCredential:input_type -> kcore.controller.DeleteRegistryCredentialRequest
-	86,  // 434: kcore.controller.Controller.CreateNetwork:input_type -> kcore.controller.CreateNetworkRequest
-	88,  // 435: kcore.controller.Controller.DeleteNetwork:input_type -> kcore.controller.DeleteNetworkRequest
-	90,  // 436: kcore.controller.Controller.ListNetworks:input_type -> kcore.controller.ListNetworksRequest
-	94,  // 437: kcore.controller.Controller.CreatePostgresql:input_type -> kcore.controller.CreatePostgresqlRequest
-	96,  // 438: kcore.controller.Controller.DeletePostgresql:input_type -> kcore.controller.DeletePostgresqlRequest
-	98,  // 439: kcore.controller.Controller.GetPostgresql:input_type -> kcore.controller.GetPostgresqlRequest
-	100, // 440: kcore.controller.Controller.ListPostgresqls:input_type -> kcore.controller.ListPostgresqlsRequest
-	106, // 441: kcore.controller.Controller.CreateSecurityGroup:input_type -> kcore.controller.CreateSecurityGroupRequest
-	108, // 442: kcore.controller.Controller.GetSecurityGroup:input_type -> kcore.controller.GetSecurityGroupRequest
-	110, // 443: kcore.controller.Controller.ListSecurityGroups:input_type -> kcore.controller.ListSecurityGroupsRequest
-	112, // 444: kcore.controller.Controller.DeleteSecurityGroup:input_type -> kcore.controller.DeleteSecurityGroupRequest
-	114, // 445: kcore.controller.Controller.AttachSecurityGroup:input_type -> kcore.controller.AttachSecurityGroupRequest
-	116, // 446: kcore.controller.Controller.DetachSecurityGroup:input_type -> kcore.controller.DetachSecurityGroupRequest
-	119, // 447: kcore.controller.Controller.ListNodes:input_type -> kcore.controller.ListNodesRequest
-	142, // 448: kcore.controller.Controller.GetNode:input_type -> kcore.controller.GetNodeRequest
-	29,  // 449: kcore.controller.Controller.ListGpus:input_type -> kcore.controller.ListGpusRequest
-	29,  // 450: kcore.controller.Controller.ListPciDevices:input_type -> kcore.controller.ListGpusRequest
-	32,  // 451: kcore.controller.Controller.ConfigureNodeVgpu:input_type -> kcore.controller.ConfigureNodeVgpuRequest
-	34,  // 452: kcore.controller.Controller.GetNodeVgpu:input_type -> kcore.controller.GetNodeVgpuRequest
-	36,  // 453: kcore.controller.Controller.RebootNode:input_type -> kcore.controller.RebootNodeRequest
-	194, // 454: kcore.controller.Controller.CreateSshKey:input_type -> kcore.controller.CreateSshKeyRequest
-	196, // 455: kcore.controller.Controller.DeleteSshKey:input_type -> kcore.controller.DeleteSshKeyRequest
-	198, // 456: kcore.controller.Controller.ListSshKeys:input_type -> kcore.controller.ListSshKeysRequest
-	200, // 457: kcore.controller.Controller.GetSshKey:input_type -> kcore.controller.GetSshKeyRequest
-	203, // 458: kcore.controller.Controller.DrainNode:input_type -> kcore.controller.DrainNodeRequest
-	205, // 459: kcore.controller.Controller.MigrateVm:input_type -> kcore.controller.MigrateVmRequest
-	207, // 460: kcore.controller.Controller.GetLiveMigrateReceiveStatus:input_type -> kcore.controller.GetLiveMigrateReceiveStatusRequest
-	211, // 461: kcore.controller.Controller.ResetLiveMigrateReceive:input_type -> kcore.controller.ResetLiveMigrateReceiveRequest
-	213, // 462: kcore.controller.Controller.ApproveNode:input_type -> kcore.controller.ApproveNodeRequest
-	215, // 463: kcore.controller.Controller.RejectNode:input_type -> kcore.controller.RejectNodeRequest
-	217, // 464: kcore.controller.Controller.CordonNode:input_type -> kcore.controller.CordonNodeRequest
-	219, // 465: kcore.controller.Controller.UncordonNode:input_type -> kcore.controller.UncordonNodeRequest
-	221, // 466: kcore.controller.Controller.SetNodeMaintenance:input_type -> kcore.controller.SetNodeMaintenanceRequest
-	223, // 467: kcore.controller.Controller.DeleteNode:input_type -> kcore.controller.DeleteNodeRequest
-	225, // 468: kcore.controller.Controller.GetClusterHealth:input_type -> kcore.controller.GetClusterHealthRequest
-	227, // 469: kcore.controller.Controller.GetHaStatus:input_type -> kcore.controller.GetHaStatusRequest
-	229, // 470: kcore.controller.Controller.ListHaEvents:input_type -> kcore.controller.ListHaEventsRequest
-	232, // 471: kcore.controller.Controller.BackupCluster:input_type -> kcore.controller.BackupClusterRequest
-	234, // 472: kcore.controller.Controller.RestoreCluster:input_type -> kcore.controller.RestoreClusterRequest
-	236, // 473: kcore.controller.Controller.RenewNodeCert:input_type -> kcore.controller.RenewNodeCertRequest
-	238, // 474: kcore.controller.Controller.IssueNodeBootstrapCert:input_type -> kcore.controller.IssueNodeBootstrapCertRequest
-	240, // 475: kcore.controller.Controller.RotateSubCa:input_type -> kcore.controller.RotateSubCaRequest
-	242, // 476: kcore.controller.Controller.ReloadTls:input_type -> kcore.controller.ReloadTlsRequest
-	479, // 477: kcore.controller.Controller.SignNodeCsr:input_type -> kcore.controller.SignNodeCsrRequest
-	481, // 478: kcore.controller.Controller.RotateNodeCerts:input_type -> kcore.controller.RotateNodeCertsRequest
-	484, // 479: kcore.controller.Controller.ListCertificates:input_type -> kcore.controller.ListCertificatesRequest
-	486, // 480: kcore.controller.Controller.RevokeCertificate:input_type -> kcore.controller.RevokeCertificateRequest
-	488, // 481: kcore.controller.Controller.GetCrl:input_type -> kcore.controller.GetCrlRequest
-	490, // 482: kcore.controller.Controller.GetPkiStatus:input_type -> kcore.controller.GetPkiStatusRequest
-	244, // 483: kcore.controller.Controller.GetComplianceReport:input_type -> kcore.controller.GetComplianceReportRequest
-	248, // 484: kcore.controller.Controller.GetCryptoConfig:input_type -> kcore.controller.GetCryptoConfigRequest
-	250, // 485: kcore.controller.Controller.ExportSbom:input_type -> kcore.controller.ExportSbomRequest
-	245, // 486: kcore.controller.Controller.ListAuditEvents:input_type -> kcore.controller.ListAuditEventsRequest
-	276, // 487: kcore.controller.Controller.GetNetworkOverview:input_type -> kcore.controller.GetNetworkOverviewRequest
-	280, // 488: kcore.controller.Controller.GetStorageOverview:input_type -> kcore.controller.GetStorageOverviewRequest
-	287, // 489: kcore.controller.Controller.ListVolumes:input_type -> kcore.controller.ListVolumesRequest
-	290, // 490: kcore.controller.Controller.CreateVolume:input_type -> kcore.controller.CreateVolumeRequest
-	292, // 491: kcore.controller.Controller.GetVolume:input_type -> kcore.controller.GetVolumeRequest
-	294, // 492: kcore.controller.Controller.AttachVolume:input_type -> kcore.controller.AttachVolumeRequest
-	296, // 493: kcore.controller.Controller.AttachSharedFilesystem:input_type -> kcore.controller.AttachSharedFilesystemRequest
-	298, // 494: kcore.controller.Controller.DetachVolume:input_type -> kcore.controller.DetachVolumeRequest
-	300, // 495: kcore.controller.Controller.DeleteVolume:input_type -> kcore.controller.DeleteVolumeRequest
-	303, // 496: kcore.controller.Controller.ListVmOperations:input_type -> kcore.controller.ListVmOperationsRequest
-	305, // 497: kcore.controller.Controller.GetVmOperation:input_type -> kcore.controller.GetVmOperationRequest
-	307, // 498: kcore.controller.Controller.CancelVmOperation:input_type -> kcore.controller.CancelVmOperationRequest
-	310, // 499: kcore.controller.Controller.CreateVolumeSnapshot:input_type -> kcore.controller.CreateVolumeSnapshotRequest
-	312, // 500: kcore.controller.Controller.ListVolumeSnapshots:input_type -> kcore.controller.ListVolumeSnapshotsRequest
-	314, // 501: kcore.controller.Controller.DeleteVolumeSnapshot:input_type -> kcore.controller.DeleteVolumeSnapshotRequest
-	316, // 502: kcore.controller.Controller.RestoreVolume:input_type -> kcore.controller.RestoreVolumeRequest
-	318, // 503: kcore.controller.Controller.FlattenVolume:input_type -> kcore.controller.FlattenVolumeRequest
-	347, // 504: kcore.controller.Controller.ResizeVolume:input_type -> kcore.controller.ResizeVolumeRequest
-	354, // 505: kcore.controller.Controller.ConvertVolume:input_type -> kcore.controller.ConvertVolumeRequest
-	329, // 506: kcore.controller.Controller.ExposeVolumeSnapshot:input_type -> kcore.controller.ExposeVolumeSnapshotRequest
-	331, // 507: kcore.controller.Controller.UnexposeVolumeSnapshot:input_type -> kcore.controller.UnexposeVolumeSnapshotRequest
-	334, // 508: kcore.controller.Controller.ListVolumeChangedExtents:input_type -> kcore.controller.ListVolumeChangedExtentsRequest
-	336, // 509: kcore.controller.Controller.ReadVolumeBlocks:input_type -> kcore.controller.ReadVolumeBlocksRequest
-	338, // 510: kcore.controller.Controller.WriteVolumeBlocks:input_type -> kcore.controller.WriteVolumeBlocksRequest
-	341, // 511: kcore.controller.Controller.FreezeVmFilesystems:input_type -> kcore.controller.FreezeVmFilesystemsRequest
-	343, // 512: kcore.controller.Controller.PrepareInstantRecovery:input_type -> kcore.controller.PrepareInstantRecoveryRequest
-	345, // 513: kcore.controller.Controller.FinalizeInstantRecovery:input_type -> kcore.controller.FinalizeInstantRecoveryRequest
-	348, // 514: kcore.controller.Controller.FormatVolume:input_type -> kcore.controller.FormatVolumeRequest
-	350, // 515: kcore.controller.Controller.MountVolume:input_type -> kcore.controller.MountVolumeRequest
-	352, // 516: kcore.controller.Controller.UnmountVolume:input_type -> kcore.controller.UnmountVolumeRequest
-	357, // 517: kcore.controller.Controller.EncryptVolume:input_type -> kcore.controller.EncryptVolumeRequest
-	672, // 518: kcore.controller.Controller.ConvertVmStorage:input_type -> kcore.controller.ConvertVmStorageRequest
-	674, // 519: kcore.controller.Controller.CopyVolumeToCluster:input_type -> kcore.controller.CopyVolumeToClusterRequest
-	321, // 520: kcore.controller.Controller.CreateSnapshotPolicy:input_type -> kcore.controller.CreateSnapshotPolicyRequest
-	323, // 521: kcore.controller.Controller.GetSnapshotPolicy:input_type -> kcore.controller.GetSnapshotPolicyRequest
-	325, // 522: kcore.controller.Controller.ListSnapshotPolicies:input_type -> kcore.controller.ListSnapshotPoliciesRequest
-	327, // 523: kcore.controller.Controller.DeleteSnapshotPolicy:input_type -> kcore.controller.DeleteSnapshotPolicyRequest
-	361, // 524: kcore.controller.Controller.CreateDiskLayout:input_type -> kcore.controller.CreateDiskLayoutRequest
-	363, // 525: kcore.controller.Controller.GetDiskLayout:input_type -> kcore.controller.GetDiskLayoutRequest
-	365, // 526: kcore.controller.Controller.ListDiskLayouts:input_type -> kcore.controller.ListDiskLayoutsRequest
-	368, // 527: kcore.controller.Controller.DeleteDiskLayout:input_type -> kcore.controller.DeleteDiskLayoutRequest
-	370, // 528: kcore.controller.Controller.ClassifyDiskLayout:input_type -> kcore.controller.ClassifyDiskLayoutRequest
-	120, // 529: kcore.controller.Controller.PlanNodeSpec:input_type -> kcore.controller.PlanNodeSpecRequest
-	122, // 530: kcore.controller.Controller.ApplyNodeSpec:input_type -> kcore.controller.ApplyNodeSpecRequest
-	124, // 531: kcore.controller.Controller.GetNodeSpec:input_type -> kcore.controller.GetNodeSpecRequest
-	126, // 532: kcore.controller.Controller.ListNodeSpecs:input_type -> kcore.controller.ListNodeSpecsRequest
-	128, // 533: kcore.controller.Controller.PlanNixConfigSpec:input_type -> kcore.controller.PlanNixConfigSpecRequest
-	131, // 534: kcore.controller.Controller.ApplyNixConfigSpec:input_type -> kcore.controller.ApplyNixConfigSpecRequest
-	133, // 535: kcore.controller.Controller.GetNixConfigSpec:input_type -> kcore.controller.GetNixConfigSpecRequest
-	136, // 536: kcore.controller.Controller.ListNixConfigSpecs:input_type -> kcore.controller.ListNixConfigSpecsRequest
-	138, // 537: kcore.controller.Controller.DeleteNixConfigSpec:input_type -> kcore.controller.DeleteNixConfigSpecRequest
-	379, // 538: kcore.controller.Controller.CreateClusterUpdate:input_type -> kcore.controller.CreateClusterUpdateRequest
-	381, // 539: kcore.controller.Controller.GetClusterUpdate:input_type -> kcore.controller.GetClusterUpdateRequest
-	383, // 540: kcore.controller.Controller.ListClusterUpdates:input_type -> kcore.controller.ListClusterUpdatesRequest
-	385, // 541: kcore.controller.Controller.PlanClusterUpdate:input_type -> kcore.controller.PlanClusterUpdateRequest
-	388, // 542: kcore.controller.Controller.ApproveClusterUpdate:input_type -> kcore.controller.ApproveClusterUpdateRequest
-	390, // 543: kcore.controller.Controller.CancelClusterUpdate:input_type -> kcore.controller.CancelClusterUpdateRequest
-	392, // 544: kcore.controller.Controller.RollbackClusterUpdate:input_type -> kcore.controller.RollbackClusterUpdateRequest
-	394, // 545: kcore.controller.Controller.RebootClusterUpdateNode:input_type -> kcore.controller.RebootClusterUpdateNodeRequest
-	396, // 546: kcore.controller.Controller.PromoteClusterUpdate:input_type -> kcore.controller.PromoteClusterUpdateRequest
-	398, // 547: kcore.controller.Controller.SetClusterVersion:input_type -> kcore.controller.SetClusterVersionRequest
-	400, // 548: kcore.controller.Controller.GetClusterVersion:input_type -> kcore.controller.GetClusterVersionRequest
-	403, // 549: kcore.controller.Controller.SetSubscription:input_type -> kcore.controller.SetSubscriptionRequest
-	405, // 550: kcore.controller.Controller.GetSubscription:input_type -> kcore.controller.GetSubscriptionRequest
-	419, // 551: kcore.controller.Controller.PlanCephCluster:input_type -> kcore.controller.PlanCephClusterRequest
-	422, // 552: kcore.controller.Controller.CreateCephCluster:input_type -> kcore.controller.CreateCephClusterRequest
-	424, // 553: kcore.controller.Controller.GetCephCluster:input_type -> kcore.controller.GetCephClusterRequest
-	426, // 554: kcore.controller.Controller.ListCephClusters:input_type -> kcore.controller.ListCephClustersRequest
-	428, // 555: kcore.controller.Controller.DeleteCephCluster:input_type -> kcore.controller.DeleteCephClusterRequest
-	430, // 556: kcore.controller.Controller.GetCephClusterCapacity:input_type -> kcore.controller.GetCephClusterCapacityRequest
-	432, // 557: kcore.controller.Controller.GetCephDashboardCredentials:input_type -> kcore.controller.GetCephDashboardCredentialsRequest
-	434, // 558: kcore.controller.Controller.SetCephDashboardCredentials:input_type -> kcore.controller.SetCephDashboardCredentialsRequest
-	436, // 559: kcore.controller.Controller.FinalizeCephOsdRelease:input_type -> kcore.controller.FinalizeCephOsdReleaseRequest
-	438, // 560: kcore.controller.Controller.RotateCephMonKey:input_type -> kcore.controller.RotateCephMonKeyRequest
-	440, // 561: kcore.controller.Controller.RotateCephOsdDmcrypt:input_type -> kcore.controller.RotateCephOsdDmcryptRequest
-	443, // 562: kcore.controller.Controller.ListVolumeTrash:input_type -> kcore.controller.ListVolumeTrashRequest
-	445, // 563: kcore.controller.Controller.PurgeVolumeTrash:input_type -> kcore.controller.PurgeVolumeTrashRequest
-	453, // 564: kcore.controller.Controller.CreateSharedFilesystem:input_type -> kcore.controller.CreateSharedFilesystemRequest
-	455, // 565: kcore.controller.Controller.GetSharedFilesystem:input_type -> kcore.controller.GetSharedFilesystemRequest
-	457, // 566: kcore.controller.Controller.ListSharedFilesystems:input_type -> kcore.controller.ListSharedFilesystemsRequest
-	459, // 567: kcore.controller.Controller.DeleteSharedFilesystem:input_type -> kcore.controller.DeleteSharedFilesystemRequest
-	552, // 568: kcore.controller.Controller.PlanIngress:input_type -> kcore.controller.PlanIngressRequest
-	555, // 569: kcore.controller.Controller.CreateIngressGateway:input_type -> kcore.controller.CreateIngressGatewayRequest
-	557, // 570: kcore.controller.Controller.GetIngressGateway:input_type -> kcore.controller.GetIngressGatewayRequest
-	559, // 571: kcore.controller.Controller.ListIngressGateways:input_type -> kcore.controller.ListIngressGatewaysRequest
-	561, // 572: kcore.controller.Controller.DeleteIngressGateway:input_type -> kcore.controller.DeleteIngressGatewayRequest
-	563, // 573: kcore.controller.Controller.CreateIngressRoute:input_type -> kcore.controller.CreateIngressRouteRequest
-	565, // 574: kcore.controller.Controller.GetIngressRoute:input_type -> kcore.controller.GetIngressRouteRequest
-	567, // 575: kcore.controller.Controller.ListIngressRoutes:input_type -> kcore.controller.ListIngressRoutesRequest
-	569, // 576: kcore.controller.Controller.DeleteIngressRoute:input_type -> kcore.controller.DeleteIngressRouteRequest
-	571, // 577: kcore.controller.Controller.SetIngressRouteWafMode:input_type -> kcore.controller.SetIngressRouteWafModeRequest
-	573, // 578: kcore.controller.Controller.CreateWafPolicy:input_type -> kcore.controller.CreateWafPolicyRequest
-	575, // 579: kcore.controller.Controller.GetWafPolicy:input_type -> kcore.controller.GetWafPolicyRequest
-	577, // 580: kcore.controller.Controller.ListWafPolicies:input_type -> kcore.controller.ListWafPoliciesRequest
-	579, // 581: kcore.controller.Controller.DeleteWafPolicy:input_type -> kcore.controller.DeleteWafPolicyRequest
-	581, // 582: kcore.controller.Controller.ListWafEvents:input_type -> kcore.controller.ListWafEventsRequest
-	585, // 583: kcore.controller.Controller.SetIngressSecret:input_type -> kcore.controller.SetIngressSecretRequest
-	583, // 584: kcore.controller.Controller.ReportWafEvents:input_type -> kcore.controller.ReportWafEventsRequest
-	589, // 585: kcore.controller.Controller.PlanMail:input_type -> kcore.controller.PlanMailRequest
-	591, // 586: kcore.controller.Controller.CreateMailServer:input_type -> kcore.controller.CreateMailServerRequest
-	593, // 587: kcore.controller.Controller.GetMailServer:input_type -> kcore.controller.GetMailServerRequest
-	595, // 588: kcore.controller.Controller.ListMailServers:input_type -> kcore.controller.ListMailServersRequest
-	597, // 589: kcore.controller.Controller.DeleteMailServer:input_type -> kcore.controller.DeleteMailServerRequest
-	599, // 590: kcore.controller.Controller.SetMailAdminSecret:input_type -> kcore.controller.SetMailAdminSecretRequest
-	464, // 591: kcore.controller.Controller.CreateObjectStore:input_type -> kcore.controller.CreateObjectStoreRequest
-	466, // 592: kcore.controller.Controller.GetObjectStore:input_type -> kcore.controller.GetObjectStoreRequest
-	468, // 593: kcore.controller.Controller.ListObjectStores:input_type -> kcore.controller.ListObjectStoresRequest
-	470, // 594: kcore.controller.Controller.DeleteObjectStore:input_type -> kcore.controller.DeleteObjectStoreRequest
-	474, // 595: kcore.controller.Controller.CreateObjectUser:input_type -> kcore.controller.CreateObjectUserRequest
-	476, // 596: kcore.controller.Controller.DeleteObjectUser:input_type -> kcore.controller.DeleteObjectUserRequest
-	254, // 597: kcore.controller.Controller.CreateOperator:input_type -> kcore.controller.CreateOperatorRequest
-	256, // 598: kcore.controller.Controller.DeleteOperator:input_type -> kcore.controller.DeleteOperatorRequest
-	258, // 599: kcore.controller.Controller.ListOperators:input_type -> kcore.controller.ListOperatorsRequest
-	260, // 600: kcore.controller.Controller.GetOperator:input_type -> kcore.controller.GetOperatorRequest
-	262, // 601: kcore.controller.Controller.GrantOperatorRole:input_type -> kcore.controller.GrantOperatorRoleRequest
-	264, // 602: kcore.controller.Controller.RevokeOperatorRole:input_type -> kcore.controller.RevokeOperatorRoleRequest
-	267, // 603: kcore.controller.Controller.GrantOperatorPermission:input_type -> kcore.controller.GrantOperatorPermissionRequest
-	269, // 604: kcore.controller.Controller.RevokeOperatorPermission:input_type -> kcore.controller.RevokeOperatorPermissionRequest
-	271, // 605: kcore.controller.Controller.ListOperatorGrants:input_type -> kcore.controller.ListOperatorGrantsRequest
-	273, // 606: kcore.controller.Controller.IssueOperatorCert:input_type -> kcore.controller.IssueOperatorCertRequest
-	503, // 607: kcore.controller.Controller.PlanKubernetesCluster:input_type -> kcore.controller.PlanKubernetesClusterRequest
-	506, // 608: kcore.controller.Controller.CreateKubernetesCluster:input_type -> kcore.controller.CreateKubernetesClusterRequest
-	508, // 609: kcore.controller.Controller.UpdateKubernetesCluster:input_type -> kcore.controller.UpdateKubernetesClusterRequest
-	510, // 610: kcore.controller.Controller.GetKubernetesCluster:input_type -> kcore.controller.GetKubernetesClusterRequest
-	512, // 611: kcore.controller.Controller.ListKubernetesClusters:input_type -> kcore.controller.ListKubernetesClustersRequest
-	514, // 612: kcore.controller.Controller.DeleteKubernetesCluster:input_type -> kcore.controller.DeleteKubernetesClusterRequest
-	516, // 613: kcore.controller.Controller.ScaleKubernetesCluster:input_type -> kcore.controller.ScaleKubernetesClusterRequest
-	518, // 614: kcore.controller.Controller.GetKubernetesClusterHealth:input_type -> kcore.controller.GetKubernetesClusterHealthRequest
-	521, // 615: kcore.controller.Controller.GetKubernetesCertificates:input_type -> kcore.controller.GetKubernetesCertificatesRequest
-	523, // 616: kcore.controller.Controller.RotateKubernetesCertificates:input_type -> kcore.controller.RotateKubernetesCertificatesRequest
-	525, // 617: kcore.controller.Controller.RotateKubernetesCa:input_type -> kcore.controller.RotateKubernetesCaRequest
-	527, // 618: kcore.controller.Controller.RotateKubernetesEncryption:input_type -> kcore.controller.RotateKubernetesEncryptionRequest
-	530, // 619: kcore.controller.Controller.CreateKubernetesBackup:input_type -> kcore.controller.CreateKubernetesBackupRequest
-	532, // 620: kcore.controller.Controller.ListKubernetesBackups:input_type -> kcore.controller.ListKubernetesBackupsRequest
-	534, // 621: kcore.controller.Controller.DeleteKubernetesBackup:input_type -> kcore.controller.DeleteKubernetesBackupRequest
-	536, // 622: kcore.controller.Controller.RestoreKubernetesBackup:input_type -> kcore.controller.RestoreKubernetesBackupRequest
-	538, // 623: kcore.controller.Controller.RollbackKubernetesUpgrade:input_type -> kcore.controller.RollbackKubernetesUpgradeRequest
-	540, // 624: kcore.controller.Controller.ReplaceKubernetesNode:input_type -> kcore.controller.ReplaceKubernetesNodeRequest
-	613, // 625: kcore.controller.Controller.PlanSlurmCluster:input_type -> kcore.controller.PlanSlurmClusterRequest
-	615, // 626: kcore.controller.Controller.CreateSlurmCluster:input_type -> kcore.controller.CreateSlurmClusterRequest
-	617, // 627: kcore.controller.Controller.GetSlurmCluster:input_type -> kcore.controller.GetSlurmClusterRequest
-	619, // 628: kcore.controller.Controller.ListSlurmClusters:input_type -> kcore.controller.ListSlurmClustersRequest
-	621, // 629: kcore.controller.Controller.DeleteSlurmCluster:input_type -> kcore.controller.DeleteSlurmClusterRequest
-	623, // 630: kcore.controller.Controller.RotateSlurmMungeKey:input_type -> kcore.controller.RotateSlurmMungeKeyRequest
-	625, // 631: kcore.controller.Controller.DrainSlurmNode:input_type -> kcore.controller.DrainSlurmNodeRequest
-	627, // 632: kcore.controller.Controller.ResumeSlurmNode:input_type -> kcore.controller.ResumeSlurmNodeRequest
-	641, // 633: kcore.controller.Controller.PlanPostgresqlCluster:input_type -> kcore.controller.PlanPostgresqlClusterRequest
-	643, // 634: kcore.controller.Controller.CreatePostgresqlCluster:input_type -> kcore.controller.CreatePostgresqlClusterRequest
-	644, // 635: kcore.controller.Controller.UpdatePostgresqlCluster:input_type -> kcore.controller.UpdatePostgresqlClusterRequest
-	647, // 636: kcore.controller.Controller.GetPostgresqlCluster:input_type -> kcore.controller.GetPostgresqlClusterRequest
-	649, // 637: kcore.controller.Controller.ListPostgresqlClusters:input_type -> kcore.controller.ListPostgresqlClustersRequest
-	651, // 638: kcore.controller.Controller.DeletePostgresqlCluster:input_type -> kcore.controller.DeletePostgresqlClusterRequest
-	652, // 639: kcore.controller.Controller.ScalePostgresqlCluster:input_type -> kcore.controller.ScalePostgresqlClusterRequest
-	653, // 640: kcore.controller.Controller.ReplacePostgresqlMember:input_type -> kcore.controller.ReplacePostgresqlMemberRequest
-	654, // 641: kcore.controller.Controller.ReinitPostgresqlMember:input_type -> kcore.controller.ReinitPostgresqlMemberRequest
-	655, // 642: kcore.controller.Controller.UpgradePostgresqlCluster:input_type -> kcore.controller.UpgradePostgresqlClusterRequest
-	646, // 643: kcore.controller.Controller.FinalizePostgresqlUpgrade:input_type -> kcore.controller.PostgresqlClusterNameRequest
-	646, // 644: kcore.controller.Controller.RollbackPostgresqlUpgrade:input_type -> kcore.controller.PostgresqlClusterNameRequest
-	656, // 645: kcore.controller.Controller.SwitchoverPostgresqlCluster:input_type -> kcore.controller.SwitchoverPostgresqlClusterRequest
-	657, // 646: kcore.controller.Controller.FailoverPostgresqlCluster:input_type -> kcore.controller.FailoverPostgresqlClusterRequest
-	658, // 647: kcore.controller.Controller.SetPostgresqlMaintenance:input_type -> kcore.controller.SetPostgresqlMaintenanceRequest
-	646, // 648: kcore.controller.Controller.GetPostgresqlClusterHealth:input_type -> kcore.controller.PostgresqlClusterNameRequest
-	661, // 649: kcore.controller.Controller.ListPostgresqlClusterEvents:input_type -> kcore.controller.ListPostgresqlClusterEventsRequest
-	666, // 650: kcore.controller.Controller.GetPostgresqlOperation:input_type -> kcore.controller.GetPostgresqlOperationRequest
-	668, // 651: kcore.controller.Controller.ListPostgresqlOperations:input_type -> kcore.controller.ListPostgresqlOperationsRequest
-	666, // 652: kcore.controller.Controller.CancelPostgresqlOperation:input_type -> kcore.controller.GetPostgresqlOperationRequest
-	646, // 653: kcore.controller.Controller.GetPostgresqlClusterCredentials:input_type -> kcore.controller.PostgresqlClusterNameRequest
-	148, // 654: kcore.controller.ControllerAdmin.ApplyNixConfig:input_type -> kcore.controller.ApplyNixConfigRequest
-	180, // 655: kcore.controller.ControllerAdmin.GetReplicationEvents:input_type -> kcore.controller.GetReplicationEventsRequest
-	183, // 656: kcore.controller.ControllerAdmin.AckReplicationEvents:input_type -> kcore.controller.AckReplicationEventsRequest
-	185, // 657: kcore.controller.ControllerAdmin.GetReplicationStatus:input_type -> kcore.controller.GetReplicationStatusRequest
-	189, // 658: kcore.controller.ControllerAdmin.ListReplicationConflicts:input_type -> kcore.controller.ListReplicationConflictsRequest
-	192, // 659: kcore.controller.ControllerAdmin.ResolveReplicationConflict:input_type -> kcore.controller.ResolveReplicationConflictRequest
-	150, // 660: kcore.controller.Auth.Login:input_type -> kcore.controller.LoginRequest
-	153, // 661: kcore.controller.Auth.VerifySecondFactor:input_type -> kcore.controller.VerifySecondFactorRequest
-	155, // 662: kcore.controller.Auth.BeginTotpEnrollment:input_type -> kcore.controller.BeginTotpEnrollmentRequest
-	157, // 663: kcore.controller.Auth.ConfirmTotpEnrollment:input_type -> kcore.controller.ConfirmTotpEnrollmentRequest
-	159, // 664: kcore.controller.Auth.Logout:input_type -> kcore.controller.LogoutRequest
-	161, // 665: kcore.controller.Auth.WhoAmI:input_type -> kcore.controller.WhoAmIRequest
-	163, // 666: kcore.controller.Auth.ChangePassword:input_type -> kcore.controller.ChangePasswordRequest
-	166, // 667: kcore.controller.Auth.ListSessions:input_type -> kcore.controller.ListSessionsRequest
-	168, // 668: kcore.controller.Auth.RevokeSession:input_type -> kcore.controller.RevokeSessionRequest
-	170, // 669: kcore.controller.Auth.CreateApiToken:input_type -> kcore.controller.CreateApiTokenRequest
-	172, // 670: kcore.controller.Auth.ListApiTokens:input_type -> kcore.controller.ListApiTokensRequest
-	174, // 671: kcore.controller.Auth.RevokeApiToken:input_type -> kcore.controller.RevokeApiTokenRequest
-	176, // 672: kcore.controller.Auth.SetOperatorPassword:input_type -> kcore.controller.SetOperatorPasswordRequest
-	178, // 673: kcore.controller.Auth.ResetOperatorSecondFactor:input_type -> kcore.controller.ResetOperatorSecondFactorRequest
-	687, // 674: kcore.controller.Controller.GetApiInfo:output_type -> kcore.api.ApiInfo
-	26,  // 675: kcore.controller.Controller.RegisterNode:output_type -> kcore.controller.RegisterNodeResponse
-	38,  // 676: kcore.controller.Controller.Heartbeat:output_type -> kcore.controller.HeartbeatResponse
-	41,  // 677: kcore.controller.Controller.SyncVmState:output_type -> kcore.controller.SyncVmStateResponse
-	43,  // 678: kcore.controller.Controller.SyncWorkloadState:output_type -> kcore.controller.SyncWorkloadStateResponse
-	51,  // 679: kcore.controller.Controller.CreateVm:output_type -> kcore.controller.CreateVmResponse
-	53,  // 680: kcore.controller.Controller.UpdateVm:output_type -> kcore.controller.UpdateVmResponse
-	55,  // 681: kcore.controller.Controller.DeleteVm:output_type -> kcore.controller.DeleteVmResponse
-	57,  // 682: kcore.controller.Controller.SetVmDesiredState:output_type -> kcore.controller.SetVmDesiredStateResponse
-	59,  // 683: kcore.controller.Controller.GetVm:output_type -> kcore.controller.GetVmResponse
-	61,  // 684: kcore.controller.Controller.ListVms:output_type -> kcore.controller.ListVmsResponse
-	62,  // 685: kcore.controller.Controller.AttachVmConsole:output_type -> kcore.controller.ConsoleMessage
-	64,  // 686: kcore.controller.Controller.OpenVmConsole:output_type -> kcore.controller.VmConsoleEvent
-	66,  // 687: kcore.controller.Controller.SendVmConsoleInput:output_type -> kcore.controller.SendVmConsoleInputResponse
-	68,  // 688: kcore.controller.Controller.CreateWorkload:output_type -> kcore.controller.CreateWorkloadResponse
-	79,  // 689: kcore.controller.Controller.DeleteWorkload:output_type -> kcore.controller.DeleteWorkloadResponse
-	81,  // 690: kcore.controller.Controller.SetWorkloadDesiredState:output_type -> kcore.controller.SetWorkloadDesiredStateResponse
-	83,  // 691: kcore.controller.Controller.GetWorkload:output_type -> kcore.controller.GetWorkloadResponse
-	85,  // 692: kcore.controller.Controller.ListWorkloads:output_type -> kcore.controller.ListWorkloadsResponse
-	71,  // 693: kcore.controller.Controller.GetContainerLogs:output_type -> kcore.controller.GetContainerLogsResponse
-	74,  // 694: kcore.controller.Controller.CreateRegistryCredential:output_type -> kcore.controller.CreateRegistryCredentialResponse
-	76,  // 695: kcore.controller.Controller.ListRegistryCredentials:output_type -> kcore.controller.ListRegistryCredentialsResponse
-	78,  // 696: kcore.controller.Controller.DeleteRegistryCredential:output_type -> kcore.controller.DeleteRegistryCredentialResponse
-	87,  // 697: kcore.controller.Controller.CreateNetwork:output_type -> kcore.controller.CreateNetworkResponse
-	89,  // 698: kcore.controller.Controller.DeleteNetwork:output_type -> kcore.controller.DeleteNetworkResponse
-	91,  // 699: kcore.controller.Controller.ListNetworks:output_type -> kcore.controller.ListNetworksResponse
-	95,  // 700: kcore.controller.Controller.CreatePostgresql:output_type -> kcore.controller.CreatePostgresqlResponse
-	97,  // 701: kcore.controller.Controller.DeletePostgresql:output_type -> kcore.controller.DeletePostgresqlResponse
-	99,  // 702: kcore.controller.Controller.GetPostgresql:output_type -> kcore.controller.GetPostgresqlResponse
-	101, // 703: kcore.controller.Controller.ListPostgresqls:output_type -> kcore.controller.ListPostgresqlsResponse
-	107, // 704: kcore.controller.Controller.CreateSecurityGroup:output_type -> kcore.controller.CreateSecurityGroupResponse
-	109, // 705: kcore.controller.Controller.GetSecurityGroup:output_type -> kcore.controller.GetSecurityGroupResponse
-	111, // 706: kcore.controller.Controller.ListSecurityGroups:output_type -> kcore.controller.ListSecurityGroupsResponse
-	113, // 707: kcore.controller.Controller.DeleteSecurityGroup:output_type -> kcore.controller.DeleteSecurityGroupResponse
-	115, // 708: kcore.controller.Controller.AttachSecurityGroup:output_type -> kcore.controller.AttachSecurityGroupResponse
-	117, // 709: kcore.controller.Controller.DetachSecurityGroup:output_type -> kcore.controller.DetachSecurityGroupResponse
-	140, // 710: kcore.controller.Controller.ListNodes:output_type -> kcore.controller.ListNodesResponse
-	143, // 711: kcore.controller.Controller.GetNode:output_type -> kcore.controller.GetNodeResponse
-	30,  // 712: kcore.controller.Controller.ListGpus:output_type -> kcore.controller.ListGpusResponse
-	30,  // 713: kcore.controller.Controller.ListPciDevices:output_type -> kcore.controller.ListGpusResponse
-	33,  // 714: kcore.controller.Controller.ConfigureNodeVgpu:output_type -> kcore.controller.ConfigureNodeVgpuResponse
-	35,  // 715: kcore.controller.Controller.GetNodeVgpu:output_type -> kcore.controller.GetNodeVgpuResponse
-	37,  // 716: kcore.controller.Controller.RebootNode:output_type -> kcore.controller.RebootNodeResponse
-	195, // 717: kcore.controller.Controller.CreateSshKey:output_type -> kcore.controller.CreateSshKeyResponse
-	197, // 718: kcore.controller.Controller.DeleteSshKey:output_type -> kcore.controller.DeleteSshKeyResponse
-	199, // 719: kcore.controller.Controller.ListSshKeys:output_type -> kcore.controller.ListSshKeysResponse
-	201, // 720: kcore.controller.Controller.GetSshKey:output_type -> kcore.controller.GetSshKeyResponse
-	204, // 721: kcore.controller.Controller.DrainNode:output_type -> kcore.controller.DrainNodeResponse
-	206, // 722: kcore.controller.Controller.MigrateVm:output_type -> kcore.controller.MigrateVmResponse
-	210, // 723: kcore.controller.Controller.GetLiveMigrateReceiveStatus:output_type -> kcore.controller.GetLiveMigrateReceiveStatusResponse
-	212, // 724: kcore.controller.Controller.ResetLiveMigrateReceive:output_type -> kcore.controller.ResetLiveMigrateReceiveResponse
-	214, // 725: kcore.controller.Controller.ApproveNode:output_type -> kcore.controller.ApproveNodeResponse
-	216, // 726: kcore.controller.Controller.RejectNode:output_type -> kcore.controller.RejectNodeResponse
-	218, // 727: kcore.controller.Controller.CordonNode:output_type -> kcore.controller.CordonNodeResponse
-	220, // 728: kcore.controller.Controller.UncordonNode:output_type -> kcore.controller.UncordonNodeResponse
-	222, // 729: kcore.controller.Controller.SetNodeMaintenance:output_type -> kcore.controller.SetNodeMaintenanceResponse
-	224, // 730: kcore.controller.Controller.DeleteNode:output_type -> kcore.controller.DeleteNodeResponse
-	226, // 731: kcore.controller.Controller.GetClusterHealth:output_type -> kcore.controller.GetClusterHealthResponse
-	228, // 732: kcore.controller.Controller.GetHaStatus:output_type -> kcore.controller.GetHaStatusResponse
-	231, // 733: kcore.controller.Controller.ListHaEvents:output_type -> kcore.controller.ListHaEventsResponse
-	233, // 734: kcore.controller.Controller.BackupCluster:output_type -> kcore.controller.BackupClusterResponse
-	235, // 735: kcore.controller.Controller.RestoreCluster:output_type -> kcore.controller.RestoreClusterResponse
-	237, // 736: kcore.controller.Controller.RenewNodeCert:output_type -> kcore.controller.RenewNodeCertResponse
-	239, // 737: kcore.controller.Controller.IssueNodeBootstrapCert:output_type -> kcore.controller.IssueNodeBootstrapCertResponse
-	241, // 738: kcore.controller.Controller.RotateSubCa:output_type -> kcore.controller.RotateSubCaResponse
-	243, // 739: kcore.controller.Controller.ReloadTls:output_type -> kcore.controller.ReloadTlsResponse
-	480, // 740: kcore.controller.Controller.SignNodeCsr:output_type -> kcore.controller.SignNodeCsrResponse
-	483, // 741: kcore.controller.Controller.RotateNodeCerts:output_type -> kcore.controller.RotateNodeCertsResponse
-	485, // 742: kcore.controller.Controller.ListCertificates:output_type -> kcore.controller.ListCertificatesResponse
-	487, // 743: kcore.controller.Controller.RevokeCertificate:output_type -> kcore.controller.RevokeCertificateResponse
-	489, // 744: kcore.controller.Controller.GetCrl:output_type -> kcore.controller.GetCrlResponse
-	491, // 745: kcore.controller.Controller.GetPkiStatus:output_type -> kcore.controller.GetPkiStatusResponse
-	275, // 746: kcore.controller.Controller.GetComplianceReport:output_type -> kcore.controller.GetComplianceReportResponse
-	249, // 747: kcore.controller.Controller.GetCryptoConfig:output_type -> kcore.controller.GetCryptoConfigResponse
-	251, // 748: kcore.controller.Controller.ExportSbom:output_type -> kcore.controller.ExportSbomResponse
-	247, // 749: kcore.controller.Controller.ListAuditEvents:output_type -> kcore.controller.ListAuditEventsResponse
-	279, // 750: kcore.controller.Controller.GetNetworkOverview:output_type -> kcore.controller.GetNetworkOverviewResponse
-	286, // 751: kcore.controller.Controller.GetStorageOverview:output_type -> kcore.controller.GetStorageOverviewResponse
-	288, // 752: kcore.controller.Controller.ListVolumes:output_type -> kcore.controller.ListVolumesResponse
-	291, // 753: kcore.controller.Controller.CreateVolume:output_type -> kcore.controller.CreateVolumeResponse
-	293, // 754: kcore.controller.Controller.GetVolume:output_type -> kcore.controller.GetVolumeResponse
-	295, // 755: kcore.controller.Controller.AttachVolume:output_type -> kcore.controller.AttachVolumeResponse
-	297, // 756: kcore.controller.Controller.AttachSharedFilesystem:output_type -> kcore.controller.AttachSharedFilesystemResponse
-	299, // 757: kcore.controller.Controller.DetachVolume:output_type -> kcore.controller.DetachVolumeResponse
-	301, // 758: kcore.controller.Controller.DeleteVolume:output_type -> kcore.controller.DeleteVolumeResponse
-	304, // 759: kcore.controller.Controller.ListVmOperations:output_type -> kcore.controller.ListVmOperationsResponse
-	306, // 760: kcore.controller.Controller.GetVmOperation:output_type -> kcore.controller.GetVmOperationResponse
-	308, // 761: kcore.controller.Controller.CancelVmOperation:output_type -> kcore.controller.CancelVmOperationResponse
-	311, // 762: kcore.controller.Controller.CreateVolumeSnapshot:output_type -> kcore.controller.CreateVolumeSnapshotResponse
-	313, // 763: kcore.controller.Controller.ListVolumeSnapshots:output_type -> kcore.controller.ListVolumeSnapshotsResponse
-	315, // 764: kcore.controller.Controller.DeleteVolumeSnapshot:output_type -> kcore.controller.DeleteVolumeSnapshotResponse
-	317, // 765: kcore.controller.Controller.RestoreVolume:output_type -> kcore.controller.RestoreVolumeResponse
-	319, // 766: kcore.controller.Controller.FlattenVolume:output_type -> kcore.controller.FlattenVolumeResponse
-	356, // 767: kcore.controller.Controller.ResizeVolume:output_type -> kcore.controller.ResizeVolumeResponse
-	355, // 768: kcore.controller.Controller.ConvertVolume:output_type -> kcore.controller.ConvertVolumeResponse
-	330, // 769: kcore.controller.Controller.ExposeVolumeSnapshot:output_type -> kcore.controller.ExposeVolumeSnapshotResponse
-	332, // 770: kcore.controller.Controller.UnexposeVolumeSnapshot:output_type -> kcore.controller.UnexposeVolumeSnapshotResponse
-	335, // 771: kcore.controller.Controller.ListVolumeChangedExtents:output_type -> kcore.controller.ListVolumeChangedExtentsResponse
-	337, // 772: kcore.controller.Controller.ReadVolumeBlocks:output_type -> kcore.controller.VolumeBlock
-	340, // 773: kcore.controller.Controller.WriteVolumeBlocks:output_type -> kcore.controller.WriteVolumeBlocksResponse
-	342, // 774: kcore.controller.Controller.FreezeVmFilesystems:output_type -> kcore.controller.FreezeVmFilesystemsResponse
-	344, // 775: kcore.controller.Controller.PrepareInstantRecovery:output_type -> kcore.controller.PrepareInstantRecoveryResponse
-	346, // 776: kcore.controller.Controller.FinalizeInstantRecovery:output_type -> kcore.controller.FinalizeInstantRecoveryResponse
-	349, // 777: kcore.controller.Controller.FormatVolume:output_type -> kcore.controller.FormatVolumeResponse
-	351, // 778: kcore.controller.Controller.MountVolume:output_type -> kcore.controller.MountVolumeResponse
-	353, // 779: kcore.controller.Controller.UnmountVolume:output_type -> kcore.controller.UnmountVolumeResponse
-	358, // 780: kcore.controller.Controller.EncryptVolume:output_type -> kcore.controller.EncryptVolumeResponse
-	673, // 781: kcore.controller.Controller.ConvertVmStorage:output_type -> kcore.controller.ConvertVmStorageResponse
-	675, // 782: kcore.controller.Controller.CopyVolumeToCluster:output_type -> kcore.controller.CopyVolumeToClusterResponse
-	322, // 783: kcore.controller.Controller.CreateSnapshotPolicy:output_type -> kcore.controller.CreateSnapshotPolicyResponse
-	324, // 784: kcore.controller.Controller.GetSnapshotPolicy:output_type -> kcore.controller.GetSnapshotPolicyResponse
-	326, // 785: kcore.controller.Controller.ListSnapshotPolicies:output_type -> kcore.controller.ListSnapshotPoliciesResponse
-	328, // 786: kcore.controller.Controller.DeleteSnapshotPolicy:output_type -> kcore.controller.DeleteSnapshotPolicyResponse
-	362, // 787: kcore.controller.Controller.CreateDiskLayout:output_type -> kcore.controller.CreateDiskLayoutResponse
-	364, // 788: kcore.controller.Controller.GetDiskLayout:output_type -> kcore.controller.GetDiskLayoutResponse
-	367, // 789: kcore.controller.Controller.ListDiskLayouts:output_type -> kcore.controller.ListDiskLayoutsResponse
-	369, // 790: kcore.controller.Controller.DeleteDiskLayout:output_type -> kcore.controller.DeleteDiskLayoutResponse
-	371, // 791: kcore.controller.Controller.ClassifyDiskLayout:output_type -> kcore.controller.ClassifyDiskLayoutResponse
-	121, // 792: kcore.controller.Controller.PlanNodeSpec:output_type -> kcore.controller.PlanNodeSpecResponse
-	123, // 793: kcore.controller.Controller.ApplyNodeSpec:output_type -> kcore.controller.ApplyNodeSpecResponse
-	125, // 794: kcore.controller.Controller.GetNodeSpec:output_type -> kcore.controller.NodeSpecRecord
-	127, // 795: kcore.controller.Controller.ListNodeSpecs:output_type -> kcore.controller.ListNodeSpecsResponse
-	129, // 796: kcore.controller.Controller.PlanNixConfigSpec:output_type -> kcore.controller.PlanNixConfigSpecResponse
-	132, // 797: kcore.controller.Controller.ApplyNixConfigSpec:output_type -> kcore.controller.ApplyNixConfigSpecResponse
-	135, // 798: kcore.controller.Controller.GetNixConfigSpec:output_type -> kcore.controller.NixConfigSpecRecord
-	137, // 799: kcore.controller.Controller.ListNixConfigSpecs:output_type -> kcore.controller.ListNixConfigSpecsResponse
-	139, // 800: kcore.controller.Controller.DeleteNixConfigSpec:output_type -> kcore.controller.DeleteNixConfigSpecResponse
-	380, // 801: kcore.controller.Controller.CreateClusterUpdate:output_type -> kcore.controller.CreateClusterUpdateResponse
-	382, // 802: kcore.controller.Controller.GetClusterUpdate:output_type -> kcore.controller.GetClusterUpdateResponse
-	384, // 803: kcore.controller.Controller.ListClusterUpdates:output_type -> kcore.controller.ListClusterUpdatesResponse
-	387, // 804: kcore.controller.Controller.PlanClusterUpdate:output_type -> kcore.controller.PlanClusterUpdateResponse
-	389, // 805: kcore.controller.Controller.ApproveClusterUpdate:output_type -> kcore.controller.ApproveClusterUpdateResponse
-	391, // 806: kcore.controller.Controller.CancelClusterUpdate:output_type -> kcore.controller.CancelClusterUpdateResponse
-	393, // 807: kcore.controller.Controller.RollbackClusterUpdate:output_type -> kcore.controller.RollbackClusterUpdateResponse
-	395, // 808: kcore.controller.Controller.RebootClusterUpdateNode:output_type -> kcore.controller.RebootClusterUpdateNodeResponse
-	397, // 809: kcore.controller.Controller.PromoteClusterUpdate:output_type -> kcore.controller.PromoteClusterUpdateResponse
-	399, // 810: kcore.controller.Controller.SetClusterVersion:output_type -> kcore.controller.SetClusterVersionResponse
-	402, // 811: kcore.controller.Controller.GetClusterVersion:output_type -> kcore.controller.GetClusterVersionResponse
-	404, // 812: kcore.controller.Controller.SetSubscription:output_type -> kcore.controller.SetSubscriptionResponse
-	406, // 813: kcore.controller.Controller.GetSubscription:output_type -> kcore.controller.GetSubscriptionResponse
-	421, // 814: kcore.controller.Controller.PlanCephCluster:output_type -> kcore.controller.PlanCephClusterResponse
-	423, // 815: kcore.controller.Controller.CreateCephCluster:output_type -> kcore.controller.CreateCephClusterResponse
-	425, // 816: kcore.controller.Controller.GetCephCluster:output_type -> kcore.controller.GetCephClusterResponse
-	427, // 817: kcore.controller.Controller.ListCephClusters:output_type -> kcore.controller.ListCephClustersResponse
-	429, // 818: kcore.controller.Controller.DeleteCephCluster:output_type -> kcore.controller.DeleteCephClusterResponse
-	431, // 819: kcore.controller.Controller.GetCephClusterCapacity:output_type -> kcore.controller.GetCephClusterCapacityResponse
-	433, // 820: kcore.controller.Controller.GetCephDashboardCredentials:output_type -> kcore.controller.GetCephDashboardCredentialsResponse
-	435, // 821: kcore.controller.Controller.SetCephDashboardCredentials:output_type -> kcore.controller.SetCephDashboardCredentialsResponse
-	437, // 822: kcore.controller.Controller.FinalizeCephOsdRelease:output_type -> kcore.controller.FinalizeCephOsdReleaseResponse
-	439, // 823: kcore.controller.Controller.RotateCephMonKey:output_type -> kcore.controller.RotateCephMonKeyResponse
-	441, // 824: kcore.controller.Controller.RotateCephOsdDmcrypt:output_type -> kcore.controller.RotateCephOsdDmcryptResponse
-	444, // 825: kcore.controller.Controller.ListVolumeTrash:output_type -> kcore.controller.ListVolumeTrashResponse
-	446, // 826: kcore.controller.Controller.PurgeVolumeTrash:output_type -> kcore.controller.PurgeVolumeTrashResponse
-	454, // 827: kcore.controller.Controller.CreateSharedFilesystem:output_type -> kcore.controller.CreateSharedFilesystemResponse
-	456, // 828: kcore.controller.Controller.GetSharedFilesystem:output_type -> kcore.controller.GetSharedFilesystemResponse
-	458, // 829: kcore.controller.Controller.ListSharedFilesystems:output_type -> kcore.controller.ListSharedFilesystemsResponse
-	460, // 830: kcore.controller.Controller.DeleteSharedFilesystem:output_type -> kcore.controller.DeleteSharedFilesystemResponse
-	554, // 831: kcore.controller.Controller.PlanIngress:output_type -> kcore.controller.PlanIngressResponse
-	556, // 832: kcore.controller.Controller.CreateIngressGateway:output_type -> kcore.controller.CreateIngressGatewayResponse
-	558, // 833: kcore.controller.Controller.GetIngressGateway:output_type -> kcore.controller.GetIngressGatewayResponse
-	560, // 834: kcore.controller.Controller.ListIngressGateways:output_type -> kcore.controller.ListIngressGatewaysResponse
-	562, // 835: kcore.controller.Controller.DeleteIngressGateway:output_type -> kcore.controller.DeleteIngressGatewayResponse
-	564, // 836: kcore.controller.Controller.CreateIngressRoute:output_type -> kcore.controller.CreateIngressRouteResponse
-	566, // 837: kcore.controller.Controller.GetIngressRoute:output_type -> kcore.controller.GetIngressRouteResponse
-	568, // 838: kcore.controller.Controller.ListIngressRoutes:output_type -> kcore.controller.ListIngressRoutesResponse
-	570, // 839: kcore.controller.Controller.DeleteIngressRoute:output_type -> kcore.controller.DeleteIngressRouteResponse
-	572, // 840: kcore.controller.Controller.SetIngressRouteWafMode:output_type -> kcore.controller.SetIngressRouteWafModeResponse
-	574, // 841: kcore.controller.Controller.CreateWafPolicy:output_type -> kcore.controller.CreateWafPolicyResponse
-	576, // 842: kcore.controller.Controller.GetWafPolicy:output_type -> kcore.controller.GetWafPolicyResponse
-	578, // 843: kcore.controller.Controller.ListWafPolicies:output_type -> kcore.controller.ListWafPoliciesResponse
-	580, // 844: kcore.controller.Controller.DeleteWafPolicy:output_type -> kcore.controller.DeleteWafPolicyResponse
-	582, // 845: kcore.controller.Controller.ListWafEvents:output_type -> kcore.controller.ListWafEventsResponse
-	586, // 846: kcore.controller.Controller.SetIngressSecret:output_type -> kcore.controller.SetIngressSecretResponse
-	584, // 847: kcore.controller.Controller.ReportWafEvents:output_type -> kcore.controller.ReportWafEventsResponse
-	590, // 848: kcore.controller.Controller.PlanMail:output_type -> kcore.controller.PlanMailResponse
-	592, // 849: kcore.controller.Controller.CreateMailServer:output_type -> kcore.controller.CreateMailServerResponse
-	594, // 850: kcore.controller.Controller.GetMailServer:output_type -> kcore.controller.GetMailServerResponse
-	596, // 851: kcore.controller.Controller.ListMailServers:output_type -> kcore.controller.ListMailServersResponse
-	598, // 852: kcore.controller.Controller.DeleteMailServer:output_type -> kcore.controller.DeleteMailServerResponse
-	600, // 853: kcore.controller.Controller.SetMailAdminSecret:output_type -> kcore.controller.SetMailAdminSecretResponse
-	465, // 854: kcore.controller.Controller.CreateObjectStore:output_type -> kcore.controller.CreateObjectStoreResponse
-	467, // 855: kcore.controller.Controller.GetObjectStore:output_type -> kcore.controller.GetObjectStoreResponse
-	469, // 856: kcore.controller.Controller.ListObjectStores:output_type -> kcore.controller.ListObjectStoresResponse
-	471, // 857: kcore.controller.Controller.DeleteObjectStore:output_type -> kcore.controller.DeleteObjectStoreResponse
-	475, // 858: kcore.controller.Controller.CreateObjectUser:output_type -> kcore.controller.CreateObjectUserResponse
-	477, // 859: kcore.controller.Controller.DeleteObjectUser:output_type -> kcore.controller.DeleteObjectUserResponse
-	255, // 860: kcore.controller.Controller.CreateOperator:output_type -> kcore.controller.CreateOperatorResponse
-	257, // 861: kcore.controller.Controller.DeleteOperator:output_type -> kcore.controller.DeleteOperatorResponse
-	259, // 862: kcore.controller.Controller.ListOperators:output_type -> kcore.controller.ListOperatorsResponse
-	261, // 863: kcore.controller.Controller.GetOperator:output_type -> kcore.controller.GetOperatorResponse
-	263, // 864: kcore.controller.Controller.GrantOperatorRole:output_type -> kcore.controller.GrantOperatorRoleResponse
-	265, // 865: kcore.controller.Controller.RevokeOperatorRole:output_type -> kcore.controller.RevokeOperatorRoleResponse
-	268, // 866: kcore.controller.Controller.GrantOperatorPermission:output_type -> kcore.controller.GrantOperatorPermissionResponse
-	270, // 867: kcore.controller.Controller.RevokeOperatorPermission:output_type -> kcore.controller.RevokeOperatorPermissionResponse
-	272, // 868: kcore.controller.Controller.ListOperatorGrants:output_type -> kcore.controller.ListOperatorGrantsResponse
-	274, // 869: kcore.controller.Controller.IssueOperatorCert:output_type -> kcore.controller.IssueOperatorCertResponse
-	505, // 870: kcore.controller.Controller.PlanKubernetesCluster:output_type -> kcore.controller.PlanKubernetesClusterResponse
-	507, // 871: kcore.controller.Controller.CreateKubernetesCluster:output_type -> kcore.controller.CreateKubernetesClusterResponse
-	509, // 872: kcore.controller.Controller.UpdateKubernetesCluster:output_type -> kcore.controller.UpdateKubernetesClusterResponse
-	511, // 873: kcore.controller.Controller.GetKubernetesCluster:output_type -> kcore.controller.GetKubernetesClusterResponse
-	513, // 874: kcore.controller.Controller.ListKubernetesClusters:output_type -> kcore.controller.ListKubernetesClustersResponse
-	515, // 875: kcore.controller.Controller.DeleteKubernetesCluster:output_type -> kcore.controller.DeleteKubernetesClusterResponse
-	517, // 876: kcore.controller.Controller.ScaleKubernetesCluster:output_type -> kcore.controller.ScaleKubernetesClusterResponse
-	520, // 877: kcore.controller.Controller.GetKubernetesClusterHealth:output_type -> kcore.controller.GetKubernetesClusterHealthResponse
-	522, // 878: kcore.controller.Controller.GetKubernetesCertificates:output_type -> kcore.controller.GetKubernetesCertificatesResponse
-	524, // 879: kcore.controller.Controller.RotateKubernetesCertificates:output_type -> kcore.controller.RotateKubernetesCertificatesResponse
-	526, // 880: kcore.controller.Controller.RotateKubernetesCa:output_type -> kcore.controller.RotateKubernetesCaResponse
-	528, // 881: kcore.controller.Controller.RotateKubernetesEncryption:output_type -> kcore.controller.RotateKubernetesEncryptionResponse
-	531, // 882: kcore.controller.Controller.CreateKubernetesBackup:output_type -> kcore.controller.CreateKubernetesBackupResponse
-	533, // 883: kcore.controller.Controller.ListKubernetesBackups:output_type -> kcore.controller.ListKubernetesBackupsResponse
-	535, // 884: kcore.controller.Controller.DeleteKubernetesBackup:output_type -> kcore.controller.DeleteKubernetesBackupResponse
-	537, // 885: kcore.controller.Controller.RestoreKubernetesBackup:output_type -> kcore.controller.RestoreKubernetesBackupResponse
-	539, // 886: kcore.controller.Controller.RollbackKubernetesUpgrade:output_type -> kcore.controller.RollbackKubernetesUpgradeResponse
-	541, // 887: kcore.controller.Controller.ReplaceKubernetesNode:output_type -> kcore.controller.ReplaceKubernetesNodeResponse
-	614, // 888: kcore.controller.Controller.PlanSlurmCluster:output_type -> kcore.controller.PlanSlurmClusterResponse
-	616, // 889: kcore.controller.Controller.CreateSlurmCluster:output_type -> kcore.controller.CreateSlurmClusterResponse
-	618, // 890: kcore.controller.Controller.GetSlurmCluster:output_type -> kcore.controller.GetSlurmClusterResponse
-	620, // 891: kcore.controller.Controller.ListSlurmClusters:output_type -> kcore.controller.ListSlurmClustersResponse
-	622, // 892: kcore.controller.Controller.DeleteSlurmCluster:output_type -> kcore.controller.DeleteSlurmClusterResponse
-	624, // 893: kcore.controller.Controller.RotateSlurmMungeKey:output_type -> kcore.controller.RotateSlurmMungeKeyResponse
-	626, // 894: kcore.controller.Controller.DrainSlurmNode:output_type -> kcore.controller.DrainSlurmNodeResponse
-	628, // 895: kcore.controller.Controller.ResumeSlurmNode:output_type -> kcore.controller.ResumeSlurmNodeResponse
-	642, // 896: kcore.controller.Controller.PlanPostgresqlCluster:output_type -> kcore.controller.PlanPostgresqlClusterResponse
-	645, // 897: kcore.controller.Controller.CreatePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 898: kcore.controller.Controller.UpdatePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	648, // 899: kcore.controller.Controller.GetPostgresqlCluster:output_type -> kcore.controller.GetPostgresqlClusterResponse
-	650, // 900: kcore.controller.Controller.ListPostgresqlClusters:output_type -> kcore.controller.ListPostgresqlClustersResponse
-	645, // 901: kcore.controller.Controller.DeletePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 902: kcore.controller.Controller.ScalePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 903: kcore.controller.Controller.ReplacePostgresqlMember:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 904: kcore.controller.Controller.ReinitPostgresqlMember:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 905: kcore.controller.Controller.UpgradePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 906: kcore.controller.Controller.FinalizePostgresqlUpgrade:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 907: kcore.controller.Controller.RollbackPostgresqlUpgrade:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 908: kcore.controller.Controller.SwitchoverPostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 909: kcore.controller.Controller.FailoverPostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	645, // 910: kcore.controller.Controller.SetPostgresqlMaintenance:output_type -> kcore.controller.PostgresqlClusterOperationResponse
-	660, // 911: kcore.controller.Controller.GetPostgresqlClusterHealth:output_type -> kcore.controller.GetPostgresqlClusterHealthResponse
-	663, // 912: kcore.controller.Controller.ListPostgresqlClusterEvents:output_type -> kcore.controller.ListPostgresqlClusterEventsResponse
-	667, // 913: kcore.controller.Controller.GetPostgresqlOperation:output_type -> kcore.controller.GetPostgresqlOperationResponse
-	669, // 914: kcore.controller.Controller.ListPostgresqlOperations:output_type -> kcore.controller.ListPostgresqlOperationsResponse
-	667, // 915: kcore.controller.Controller.CancelPostgresqlOperation:output_type -> kcore.controller.GetPostgresqlOperationResponse
-	671, // 916: kcore.controller.Controller.GetPostgresqlClusterCredentials:output_type -> kcore.controller.GetPostgresqlClusterCredentialsResponse
-	149, // 917: kcore.controller.ControllerAdmin.ApplyNixConfig:output_type -> kcore.controller.ApplyNixConfigResponse
-	182, // 918: kcore.controller.ControllerAdmin.GetReplicationEvents:output_type -> kcore.controller.GetReplicationEventsResponse
-	184, // 919: kcore.controller.ControllerAdmin.AckReplicationEvents:output_type -> kcore.controller.AckReplicationEventsResponse
-	188, // 920: kcore.controller.ControllerAdmin.GetReplicationStatus:output_type -> kcore.controller.GetReplicationStatusResponse
-	191, // 921: kcore.controller.ControllerAdmin.ListReplicationConflicts:output_type -> kcore.controller.ListReplicationConflictsResponse
-	193, // 922: kcore.controller.ControllerAdmin.ResolveReplicationConflict:output_type -> kcore.controller.ResolveReplicationConflictResponse
-	151, // 923: kcore.controller.Auth.Login:output_type -> kcore.controller.LoginResponse
-	154, // 924: kcore.controller.Auth.VerifySecondFactor:output_type -> kcore.controller.VerifySecondFactorResponse
-	156, // 925: kcore.controller.Auth.BeginTotpEnrollment:output_type -> kcore.controller.BeginTotpEnrollmentResponse
-	158, // 926: kcore.controller.Auth.ConfirmTotpEnrollment:output_type -> kcore.controller.ConfirmTotpEnrollmentResponse
-	160, // 927: kcore.controller.Auth.Logout:output_type -> kcore.controller.LogoutResponse
-	162, // 928: kcore.controller.Auth.WhoAmI:output_type -> kcore.controller.WhoAmIResponse
-	164, // 929: kcore.controller.Auth.ChangePassword:output_type -> kcore.controller.ChangePasswordResponse
-	167, // 930: kcore.controller.Auth.ListSessions:output_type -> kcore.controller.ListSessionsResponse
-	169, // 931: kcore.controller.Auth.RevokeSession:output_type -> kcore.controller.RevokeSessionResponse
-	171, // 932: kcore.controller.Auth.CreateApiToken:output_type -> kcore.controller.CreateApiTokenResponse
-	173, // 933: kcore.controller.Auth.ListApiTokens:output_type -> kcore.controller.ListApiTokensResponse
-	175, // 934: kcore.controller.Auth.RevokeApiToken:output_type -> kcore.controller.RevokeApiTokenResponse
-	177, // 935: kcore.controller.Auth.SetOperatorPassword:output_type -> kcore.controller.SetOperatorPasswordResponse
-	179, // 936: kcore.controller.Auth.ResetOperatorSecondFactor:output_type -> kcore.controller.ResetOperatorSecondFactorResponse
-	674, // [674:937] is the sub-list for method output_type
-	411, // [411:674] is the sub-list for method input_type
-	411, // [411:411] is the sub-list for extension type_name
-	411, // [411:411] is the sub-list for extension extendee
-	0,   // [0:411] is the sub-list for field type_name
+	410, // 227: kcore.controller.CephClusterSpec.erasure_profiles:type_name -> kcore.controller.CephErasureProfileSpec
+	415, // 228: kcore.controller.CephTypedHealth.pgs_by_state:type_name -> kcore.controller.CephPgStateCount
+	416, // 229: kcore.controller.CephTypedHealth.checks:type_name -> kcore.controller.CephHealthCheck
+	18,  // 230: kcore.controller.CephClusterStatus.phase:type_name -> kcore.controller.CephClusterPhase
+	686, // 231: kcore.controller.CephClusterStatus.last_transition_at:type_name -> google.protobuf.Timestamp
+	417, // 232: kcore.controller.CephClusterStatus.typed_health:type_name -> kcore.controller.CephTypedHealth
+	414, // 233: kcore.controller.CephCluster.spec:type_name -> kcore.controller.CephClusterSpec
+	418, // 234: kcore.controller.CephCluster.status:type_name -> kcore.controller.CephClusterStatus
+	686, // 235: kcore.controller.CephCluster.created_at:type_name -> google.protobuf.Timestamp
+	686, // 236: kcore.controller.CephCluster.updated_at:type_name -> google.protobuf.Timestamp
+	419, // 237: kcore.controller.PlanCephClusterRequest.ceph_cluster:type_name -> kcore.controller.CephCluster
+	421, // 238: kcore.controller.PlanCephClusterResponse.nodes:type_name -> kcore.controller.CephNodePlanResult
+	419, // 239: kcore.controller.CreateCephClusterRequest.ceph_cluster:type_name -> kcore.controller.CephCluster
+	419, // 240: kcore.controller.CreateCephClusterResponse.ceph_cluster:type_name -> kcore.controller.CephCluster
+	4,   // 241: kcore.controller.CreateCephClusterResponse.action:type_name -> kcore.controller.ApplyAction
+	419, // 242: kcore.controller.GetCephClusterResponse.ceph_cluster:type_name -> kcore.controller.CephCluster
+	419, // 243: kcore.controller.ListCephClustersResponse.ceph_clusters:type_name -> kcore.controller.CephCluster
+	448, // 244: kcore.controller.GetCephClusterCapacityResponse.by_class:type_name -> kcore.controller.CephDeviceClassCapacity
+	449, // 245: kcore.controller.GetCephClusterCapacityResponse.pools:type_name -> kcore.controller.CephPoolCapacity
+	434, // 246: kcore.controller.SetCephDashboardCredentialsResponse.credentials:type_name -> kcore.controller.GetCephDashboardCredentialsResponse
+	443, // 247: kcore.controller.ListVolumeTrashResponse.entries:type_name -> kcore.controller.VolumeTrashEntry
+	450, // 248: kcore.controller.SharedFilesystemSpec.clients:type_name -> kcore.controller.SharedFilesystemClientSpec
+	19,  // 249: kcore.controller.SharedFilesystemStatus.phase:type_name -> kcore.controller.SharedFilesystemPhase
+	686, // 250: kcore.controller.SharedFilesystemStatus.last_transition_at:type_name -> google.protobuf.Timestamp
+	451, // 251: kcore.controller.SharedFilesystem.spec:type_name -> kcore.controller.SharedFilesystemSpec
+	452, // 252: kcore.controller.SharedFilesystem.status:type_name -> kcore.controller.SharedFilesystemStatus
+	686, // 253: kcore.controller.SharedFilesystem.created_at:type_name -> google.protobuf.Timestamp
+	686, // 254: kcore.controller.SharedFilesystem.updated_at:type_name -> google.protobuf.Timestamp
+	453, // 255: kcore.controller.CreateSharedFilesystemRequest.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
+	453, // 256: kcore.controller.CreateSharedFilesystemResponse.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
+	4,   // 257: kcore.controller.CreateSharedFilesystemResponse.action:type_name -> kcore.controller.ApplyAction
+	453, // 258: kcore.controller.GetSharedFilesystemResponse.shared_filesystem:type_name -> kcore.controller.SharedFilesystem
+	453, // 259: kcore.controller.ListSharedFilesystemsResponse.shared_filesystems:type_name -> kcore.controller.SharedFilesystem
+	20,  // 260: kcore.controller.ObjectStoreStatus.phase:type_name -> kcore.controller.ObjectStorePhase
+	686, // 261: kcore.controller.ObjectStoreStatus.last_transition_at:type_name -> google.protobuf.Timestamp
+	462, // 262: kcore.controller.ObjectStore.spec:type_name -> kcore.controller.ObjectStoreSpec
+	463, // 263: kcore.controller.ObjectStore.status:type_name -> kcore.controller.ObjectStoreStatus
+	686, // 264: kcore.controller.ObjectStore.created_at:type_name -> google.protobuf.Timestamp
+	686, // 265: kcore.controller.ObjectStore.updated_at:type_name -> google.protobuf.Timestamp
+	464, // 266: kcore.controller.CreateObjectStoreRequest.object_store:type_name -> kcore.controller.ObjectStore
+	464, // 267: kcore.controller.CreateObjectStoreResponse.object_store:type_name -> kcore.controller.ObjectStore
+	4,   // 268: kcore.controller.CreateObjectStoreResponse.action:type_name -> kcore.controller.ApplyAction
+	464, // 269: kcore.controller.GetObjectStoreResponse.object_store:type_name -> kcore.controller.ObjectStore
+	464, // 270: kcore.controller.ListObjectStoresResponse.object_stores:type_name -> kcore.controller.ObjectStore
+	473, // 271: kcore.controller.ObjectUser.spec:type_name -> kcore.controller.ObjectUserSpec
+	686, // 272: kcore.controller.ObjectUser.created_at:type_name -> google.protobuf.Timestamp
+	474, // 273: kcore.controller.CreateObjectUserRequest.object_user:type_name -> kcore.controller.ObjectUser
+	474, // 274: kcore.controller.CreateObjectUserResponse.object_user:type_name -> kcore.controller.ObjectUser
+	686, // 275: kcore.controller.CertificateInfo.not_before:type_name -> google.protobuf.Timestamp
+	686, // 276: kcore.controller.CertificateInfo.not_after:type_name -> google.protobuf.Timestamp
+	686, // 277: kcore.controller.CertificateInfo.issued_at:type_name -> google.protobuf.Timestamp
+	22,  // 278: kcore.controller.CertificateInfo.status:type_name -> kcore.controller.CertificateStatus
+	21,  // 279: kcore.controller.CertificateInfo.revocation_reason:type_name -> kcore.controller.RevocationReason
+	686, // 280: kcore.controller.CertificateInfo.revoked_at:type_name -> google.protobuf.Timestamp
+	686, // 281: kcore.controller.SignNodeCsrResponse.not_after:type_name -> google.protobuf.Timestamp
+	483, // 282: kcore.controller.RotateNodeCertsResponse.results:type_name -> kcore.controller.NodeCertRotationResult
+	22,  // 283: kcore.controller.ListCertificatesRequest.status:type_name -> kcore.controller.CertificateStatus
+	479, // 284: kcore.controller.ListCertificatesResponse.certificates:type_name -> kcore.controller.CertificateInfo
+	21,  // 285: kcore.controller.RevokeCertificateRequest.reason:type_name -> kcore.controller.RevocationReason
+	479, // 286: kcore.controller.RevokeCertificateResponse.revoked:type_name -> kcore.controller.CertificateInfo
+	686, // 287: kcore.controller.GetCrlResponse.this_update:type_name -> google.protobuf.Timestamp
+	686, // 288: kcore.controller.GetCrlResponse.next_update:type_name -> google.protobuf.Timestamp
+	686, // 289: kcore.controller.GetPkiStatusResponse.crl_this_update:type_name -> google.protobuf.Timestamp
+	686, // 290: kcore.controller.GetPkiStatusResponse.crl_next_update:type_name -> google.protobuf.Timestamp
+	686, // 291: kcore.controller.GetPkiStatusResponse.sub_ca_not_after:type_name -> google.protobuf.Timestamp
+	479, // 292: kcore.controller.GetPkiStatusResponse.soonest_expiring:type_name -> kcore.controller.CertificateInfo
+	496, // 293: kcore.controller.KubernetesLocalProvisioner.volumes:type_name -> kcore.controller.KubernetesHostVolume
+	493, // 294: kcore.controller.KubernetesClusterSpec.cilium_config:type_name -> kcore.controller.CiliumConfig
+	494, // 295: kcore.controller.KubernetesClusterSpec.control_plane_nodes:type_name -> kcore.controller.KubernetesNodeSpec
+	494, // 296: kcore.controller.KubernetesClusterSpec.worker_nodes:type_name -> kcore.controller.KubernetesNodeSpec
+	495, // 297: kcore.controller.KubernetesClusterSpec.high_availability:type_name -> kcore.controller.HighAvailabilityConfig
+	497, // 298: kcore.controller.KubernetesClusterSpec.local_provisioner:type_name -> kcore.controller.KubernetesLocalProvisioner
+	501, // 299: kcore.controller.KubernetesClusterSpec.storage_ceph:type_name -> kcore.controller.KubernetesCephStorage
+	499, // 300: kcore.controller.KubernetesClusterSpec.oidc:type_name -> kcore.controller.KubernetesOidc
+	500, // 301: kcore.controller.KubernetesClusterSpec.cert:type_name -> kcore.controller.KubernetesCertPolicy
+	686, // 302: kcore.controller.KubernetesClusterStatus.last_updated:type_name -> google.protobuf.Timestamp
+	684, // 303: kcore.controller.KubernetesClusterStatus.node_versions:type_name -> kcore.controller.KubernetesClusterStatus.NodeVersionsEntry
+	498, // 304: kcore.controller.KubernetesCluster.spec:type_name -> kcore.controller.KubernetesClusterSpec
+	502, // 305: kcore.controller.KubernetesCluster.status:type_name -> kcore.controller.KubernetesClusterStatus
+	498, // 306: kcore.controller.PlanKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
+	505, // 307: kcore.controller.PlanKubernetesClusterResponse.node_plans:type_name -> kcore.controller.NodePlanResult
+	498, // 308: kcore.controller.CreateKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
+	503, // 309: kcore.controller.CreateKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	498, // 310: kcore.controller.UpdateKubernetesClusterRequest.spec:type_name -> kcore.controller.KubernetesClusterSpec
+	503, // 311: kcore.controller.UpdateKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	503, // 312: kcore.controller.GetKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	503, // 313: kcore.controller.ListKubernetesClustersResponse.clusters:type_name -> kcore.controller.KubernetesCluster
+	494, // 314: kcore.controller.ScaleKubernetesClusterRequest.add_nodes:type_name -> kcore.controller.KubernetesNodeSpec
+	503, // 315: kcore.controller.ScaleKubernetesClusterResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	520, // 316: kcore.controller.GetKubernetesClusterHealthResponse.node_health:type_name -> kcore.controller.NodeHealth
+	23,  // 317: kcore.controller.RotateKubernetesCaRequest.step:type_name -> kcore.controller.KubernetesCaRotationStep
+	530, // 318: kcore.controller.CreateKubernetesBackupResponse.snapshot:type_name -> kcore.controller.KubernetesEtcdSnapshot
+	530, // 319: kcore.controller.ListKubernetesBackupsResponse.snapshots:type_name -> kcore.controller.KubernetesEtcdSnapshot
+	503, // 320: kcore.controller.RestoreKubernetesBackupResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	503, // 321: kcore.controller.RollbackKubernetesUpgradeResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	503, // 322: kcore.controller.ReplaceKubernetesNodeResponse.cluster:type_name -> kcore.controller.KubernetesCluster
+	543, // 323: kcore.controller.IngressNodeStatus.certs:type_name -> kcore.controller.IngressCertStatus
+	544, // 324: kcore.controller.IngressNodeStatus.upstreams:type_name -> kcore.controller.IngressUpstreamHealth
+	545, // 325: kcore.controller.IngressGatewayStatus.nodes:type_name -> kcore.controller.IngressNodeStatus
+	546, // 326: kcore.controller.IngressGateway.status:type_name -> kcore.controller.IngressGatewayStatus
+	686, // 327: kcore.controller.IngressGateway.created_at:type_name -> google.protobuf.Timestamp
+	686, // 328: kcore.controller.IngressGateway.updated_at:type_name -> google.protobuf.Timestamp
+	543, // 329: kcore.controller.IngressRouteStatus.certs:type_name -> kcore.controller.IngressCertStatus
+	544, // 330: kcore.controller.IngressRouteStatus.upstreams:type_name -> kcore.controller.IngressUpstreamHealth
+	548, // 331: kcore.controller.IngressRoute.status:type_name -> kcore.controller.IngressRouteStatus
+	686, // 332: kcore.controller.IngressRoute.created_at:type_name -> google.protobuf.Timestamp
+	686, // 333: kcore.controller.IngressRoute.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 334: kcore.controller.WafPolicy.created_at:type_name -> google.protobuf.Timestamp
+	686, // 335: kcore.controller.WafPolicy.updated_at:type_name -> google.protobuf.Timestamp
+	686, // 336: kcore.controller.WafEvent.created_at:type_name -> google.protobuf.Timestamp
+	552, // 337: kcore.controller.PlanIngressRequest.documents:type_name -> kcore.controller.IngressDocument
+	554, // 338: kcore.controller.PlanIngressResponse.nodes:type_name -> kcore.controller.PlanIngressNode
+	547, // 339: kcore.controller.CreateIngressGatewayResponse.gateway:type_name -> kcore.controller.IngressGateway
+	4,   // 340: kcore.controller.CreateIngressGatewayResponse.action:type_name -> kcore.controller.ApplyAction
+	547, // 341: kcore.controller.GetIngressGatewayResponse.gateway:type_name -> kcore.controller.IngressGateway
+	547, // 342: kcore.controller.ListIngressGatewaysResponse.gateways:type_name -> kcore.controller.IngressGateway
+	549, // 343: kcore.controller.CreateIngressRouteResponse.route:type_name -> kcore.controller.IngressRoute
+	4,   // 344: kcore.controller.CreateIngressRouteResponse.action:type_name -> kcore.controller.ApplyAction
+	549, // 345: kcore.controller.GetIngressRouteResponse.route:type_name -> kcore.controller.IngressRoute
+	549, // 346: kcore.controller.ListIngressRoutesResponse.routes:type_name -> kcore.controller.IngressRoute
+	549, // 347: kcore.controller.SetIngressRouteWafModeResponse.route:type_name -> kcore.controller.IngressRoute
+	550, // 348: kcore.controller.CreateWafPolicyResponse.policy:type_name -> kcore.controller.WafPolicy
+	4,   // 349: kcore.controller.CreateWafPolicyResponse.action:type_name -> kcore.controller.ApplyAction
+	550, // 350: kcore.controller.GetWafPolicyResponse.policy:type_name -> kcore.controller.WafPolicy
+	550, // 351: kcore.controller.ListWafPoliciesResponse.policies:type_name -> kcore.controller.WafPolicy
+	551, // 352: kcore.controller.ListWafEventsResponse.events:type_name -> kcore.controller.WafEvent
+	551, // 353: kcore.controller.ReportWafEventsRequest.events:type_name -> kcore.controller.WafEvent
+	588, // 354: kcore.controller.MailServer.status:type_name -> kcore.controller.MailServerStatus
+	686, // 355: kcore.controller.MailServer.created_at:type_name -> google.protobuf.Timestamp
+	686, // 356: kcore.controller.MailServer.updated_at:type_name -> google.protobuf.Timestamp
+	4,   // 357: kcore.controller.PlanMailResponse.action:type_name -> kcore.controller.ApplyAction
+	589, // 358: kcore.controller.CreateMailServerResponse.server:type_name -> kcore.controller.MailServer
+	4,   // 359: kcore.controller.CreateMailServerResponse.action:type_name -> kcore.controller.ApplyAction
+	589, // 360: kcore.controller.GetMailServerResponse.server:type_name -> kcore.controller.MailServer
+	589, // 361: kcore.controller.ListMailServersResponse.servers:type_name -> kcore.controller.MailServer
+	603, // 362: kcore.controller.SlurmComputeSpec.reserve:type_name -> kcore.controller.SlurmReserveSpec
+	602, // 363: kcore.controller.SlurmClusterSpec.controller:type_name -> kcore.controller.SlurmControllerSpec
+	602, // 364: kcore.controller.SlurmClusterSpec.backup_controller:type_name -> kcore.controller.SlurmControllerSpec
+	609, // 365: kcore.controller.SlurmClusterSpec.login:type_name -> kcore.controller.SlurmLoginSpec
+	608, // 366: kcore.controller.SlurmClusterSpec.accounting:type_name -> kcore.controller.SlurmAccountingSpec
+	604, // 367: kcore.controller.SlurmClusterSpec.compute:type_name -> kcore.controller.SlurmComputeSpec
+	605, // 368: kcore.controller.SlurmClusterSpec.partitions:type_name -> kcore.controller.SlurmPartitionSpec
+	606, // 369: kcore.controller.SlurmClusterSpec.users:type_name -> kcore.controller.SlurmUserSpec
+	607, // 370: kcore.controller.SlurmClusterSpec.storage:type_name -> kcore.controller.SlurmStorageSpec
+	611, // 371: kcore.controller.SlurmClusterStatus.nodes:type_name -> kcore.controller.SlurmNodeStatus
+	610, // 372: kcore.controller.SlurmCluster.spec:type_name -> kcore.controller.SlurmClusterSpec
+	612, // 373: kcore.controller.SlurmCluster.status:type_name -> kcore.controller.SlurmClusterStatus
+	686, // 374: kcore.controller.SlurmCluster.created_at:type_name -> google.protobuf.Timestamp
+	686, // 375: kcore.controller.SlurmCluster.updated_at:type_name -> google.protobuf.Timestamp
+	610, // 376: kcore.controller.PlanSlurmClusterRequest.spec:type_name -> kcore.controller.SlurmClusterSpec
+	505, // 377: kcore.controller.PlanSlurmClusterResponse.node_plans:type_name -> kcore.controller.NodePlanResult
+	610, // 378: kcore.controller.CreateSlurmClusterRequest.spec:type_name -> kcore.controller.SlurmClusterSpec
+	613, // 379: kcore.controller.CreateSlurmClusterResponse.cluster:type_name -> kcore.controller.SlurmCluster
+	4,   // 380: kcore.controller.CreateSlurmClusterResponse.action:type_name -> kcore.controller.ApplyAction
+	613, // 381: kcore.controller.GetSlurmClusterResponse.cluster:type_name -> kcore.controller.SlurmCluster
+	613, // 382: kcore.controller.ListSlurmClustersResponse.clusters:type_name -> kcore.controller.SlurmCluster
+	630, // 383: kcore.controller.PostgresqlMemberSpec.data_volume:type_name -> kcore.controller.PostgresqlHostVolume
+	630, // 384: kcore.controller.PostgresqlMemberSpec.wal_volume:type_name -> kcore.controller.PostgresqlHostVolume
+	630, // 385: kcore.controller.PostgresqlMemberSpec.etcd_volume:type_name -> kcore.controller.PostgresqlHostVolume
+	631, // 386: kcore.controller.PostgresqlClusterSpec.members:type_name -> kcore.controller.PostgresqlMemberSpec
+	632, // 387: kcore.controller.PostgresqlClusterSpec.replication:type_name -> kcore.controller.PostgresqlReplicationSpec
+	633, // 388: kcore.controller.PostgresqlClusterSpec.patroni:type_name -> kcore.controller.PostgresqlPatroniSpec
+	634, // 389: kcore.controller.PostgresqlClusterSpec.vip:type_name -> kcore.controller.PostgresqlVipSpec
+	685, // 390: kcore.controller.PostgresqlClusterSpec.parameters:type_name -> kcore.controller.PostgresqlClusterSpec.ParametersEntry
+	635, // 391: kcore.controller.PostgresqlClusterSpec.roles:type_name -> kcore.controller.PostgresqlRoleSpec
+	636, // 392: kcore.controller.PostgresqlClusterSpec.databases:type_name -> kcore.controller.PostgresqlDatabaseSpec
+	637, // 393: kcore.controller.PostgresqlClusterSpec.ports:type_name -> kcore.controller.PostgresqlPorts
+	638, // 394: kcore.controller.PostgresqlCluster.spec:type_name -> kcore.controller.PostgresqlClusterSpec
+	639, // 395: kcore.controller.PostgresqlCluster.status:type_name -> kcore.controller.PostgresqlClusterStatus
+	638, // 396: kcore.controller.PlanPostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
+	641, // 397: kcore.controller.PlanPostgresqlClusterResponse.node_plans:type_name -> kcore.controller.PostgresqlNodePlan
+	638, // 398: kcore.controller.CreatePostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
+	638, // 399: kcore.controller.UpdatePostgresqlClusterRequest.spec:type_name -> kcore.controller.PostgresqlClusterSpec
+	640, // 400: kcore.controller.PostgresqlClusterOperationResponse.cluster:type_name -> kcore.controller.PostgresqlCluster
+	640, // 401: kcore.controller.GetPostgresqlClusterResponse.cluster:type_name -> kcore.controller.PostgresqlCluster
+	640, // 402: kcore.controller.ListPostgresqlClustersResponse.clusters:type_name -> kcore.controller.PostgresqlCluster
+	631, // 403: kcore.controller.ScalePostgresqlClusterRequest.add_members:type_name -> kcore.controller.PostgresqlMemberSpec
+	631, // 404: kcore.controller.ReplacePostgresqlMemberRequest.new_member:type_name -> kcore.controller.PostgresqlMemberSpec
+	660, // 405: kcore.controller.GetPostgresqlClusterHealthResponse.members:type_name -> kcore.controller.PostgresqlMemberHealth
+	663, // 406: kcore.controller.ListPostgresqlClusterEventsResponse.events:type_name -> kcore.controller.PostgresqlClusterEvent
+	665, // 407: kcore.controller.PostgresqlOperation.steps:type_name -> kcore.controller.PostgresqlOperationStep
+	666, // 408: kcore.controller.GetPostgresqlOperationResponse.operation:type_name -> kcore.controller.PostgresqlOperation
+	666, // 409: kcore.controller.ListPostgresqlOperationsResponse.operations:type_name -> kcore.controller.PostgresqlOperation
+	671, // 410: kcore.controller.GetPostgresqlClusterCredentialsResponse.roles:type_name -> kcore.controller.PostgresqlRoleCredential
+	289, // 411: kcore.controller.CopyVolumeToClusterResponse.volume:type_name -> kcore.controller.VolumeInfo
+	687, // 412: kcore.controller.Controller.GetApiInfo:input_type -> kcore.api.GetApiInfoRequest
+	25,  // 413: kcore.controller.Controller.RegisterNode:input_type -> kcore.controller.RegisterNodeRequest
+	27,  // 414: kcore.controller.Controller.Heartbeat:input_type -> kcore.controller.HeartbeatRequest
+	40,  // 415: kcore.controller.Controller.SyncVmState:input_type -> kcore.controller.SyncVmStateRequest
+	42,  // 416: kcore.controller.Controller.SyncWorkloadState:input_type -> kcore.controller.SyncWorkloadStateRequest
+	50,  // 417: kcore.controller.Controller.CreateVm:input_type -> kcore.controller.CreateVmRequest
+	52,  // 418: kcore.controller.Controller.UpdateVm:input_type -> kcore.controller.UpdateVmRequest
+	54,  // 419: kcore.controller.Controller.DeleteVm:input_type -> kcore.controller.DeleteVmRequest
+	56,  // 420: kcore.controller.Controller.SetVmDesiredState:input_type -> kcore.controller.SetVmDesiredStateRequest
+	58,  // 421: kcore.controller.Controller.GetVm:input_type -> kcore.controller.GetVmRequest
+	60,  // 422: kcore.controller.Controller.ListVms:input_type -> kcore.controller.ListVmsRequest
+	62,  // 423: kcore.controller.Controller.AttachVmConsole:input_type -> kcore.controller.ConsoleMessage
+	63,  // 424: kcore.controller.Controller.OpenVmConsole:input_type -> kcore.controller.OpenVmConsoleRequest
+	65,  // 425: kcore.controller.Controller.SendVmConsoleInput:input_type -> kcore.controller.SendVmConsoleInputRequest
+	67,  // 426: kcore.controller.Controller.CreateWorkload:input_type -> kcore.controller.CreateWorkloadRequest
+	69,  // 427: kcore.controller.Controller.DeleteWorkload:input_type -> kcore.controller.DeleteWorkloadRequest
+	80,  // 428: kcore.controller.Controller.SetWorkloadDesiredState:input_type -> kcore.controller.SetWorkloadDesiredStateRequest
+	82,  // 429: kcore.controller.Controller.GetWorkload:input_type -> kcore.controller.GetWorkloadRequest
+	84,  // 430: kcore.controller.Controller.ListWorkloads:input_type -> kcore.controller.ListWorkloadsRequest
+	70,  // 431: kcore.controller.Controller.GetContainerLogs:input_type -> kcore.controller.GetContainerLogsRequest
+	73,  // 432: kcore.controller.Controller.CreateRegistryCredential:input_type -> kcore.controller.CreateRegistryCredentialRequest
+	75,  // 433: kcore.controller.Controller.ListRegistryCredentials:input_type -> kcore.controller.ListRegistryCredentialsRequest
+	77,  // 434: kcore.controller.Controller.DeleteRegistryCredential:input_type -> kcore.controller.DeleteRegistryCredentialRequest
+	86,  // 435: kcore.controller.Controller.CreateNetwork:input_type -> kcore.controller.CreateNetworkRequest
+	88,  // 436: kcore.controller.Controller.DeleteNetwork:input_type -> kcore.controller.DeleteNetworkRequest
+	90,  // 437: kcore.controller.Controller.ListNetworks:input_type -> kcore.controller.ListNetworksRequest
+	94,  // 438: kcore.controller.Controller.CreatePostgresql:input_type -> kcore.controller.CreatePostgresqlRequest
+	96,  // 439: kcore.controller.Controller.DeletePostgresql:input_type -> kcore.controller.DeletePostgresqlRequest
+	98,  // 440: kcore.controller.Controller.GetPostgresql:input_type -> kcore.controller.GetPostgresqlRequest
+	100, // 441: kcore.controller.Controller.ListPostgresqls:input_type -> kcore.controller.ListPostgresqlsRequest
+	106, // 442: kcore.controller.Controller.CreateSecurityGroup:input_type -> kcore.controller.CreateSecurityGroupRequest
+	108, // 443: kcore.controller.Controller.GetSecurityGroup:input_type -> kcore.controller.GetSecurityGroupRequest
+	110, // 444: kcore.controller.Controller.ListSecurityGroups:input_type -> kcore.controller.ListSecurityGroupsRequest
+	112, // 445: kcore.controller.Controller.DeleteSecurityGroup:input_type -> kcore.controller.DeleteSecurityGroupRequest
+	114, // 446: kcore.controller.Controller.AttachSecurityGroup:input_type -> kcore.controller.AttachSecurityGroupRequest
+	116, // 447: kcore.controller.Controller.DetachSecurityGroup:input_type -> kcore.controller.DetachSecurityGroupRequest
+	119, // 448: kcore.controller.Controller.ListNodes:input_type -> kcore.controller.ListNodesRequest
+	142, // 449: kcore.controller.Controller.GetNode:input_type -> kcore.controller.GetNodeRequest
+	29,  // 450: kcore.controller.Controller.ListGpus:input_type -> kcore.controller.ListGpusRequest
+	29,  // 451: kcore.controller.Controller.ListPciDevices:input_type -> kcore.controller.ListGpusRequest
+	32,  // 452: kcore.controller.Controller.ConfigureNodeVgpu:input_type -> kcore.controller.ConfigureNodeVgpuRequest
+	34,  // 453: kcore.controller.Controller.GetNodeVgpu:input_type -> kcore.controller.GetNodeVgpuRequest
+	36,  // 454: kcore.controller.Controller.RebootNode:input_type -> kcore.controller.RebootNodeRequest
+	194, // 455: kcore.controller.Controller.CreateSshKey:input_type -> kcore.controller.CreateSshKeyRequest
+	196, // 456: kcore.controller.Controller.DeleteSshKey:input_type -> kcore.controller.DeleteSshKeyRequest
+	198, // 457: kcore.controller.Controller.ListSshKeys:input_type -> kcore.controller.ListSshKeysRequest
+	200, // 458: kcore.controller.Controller.GetSshKey:input_type -> kcore.controller.GetSshKeyRequest
+	203, // 459: kcore.controller.Controller.DrainNode:input_type -> kcore.controller.DrainNodeRequest
+	205, // 460: kcore.controller.Controller.MigrateVm:input_type -> kcore.controller.MigrateVmRequest
+	207, // 461: kcore.controller.Controller.GetLiveMigrateReceiveStatus:input_type -> kcore.controller.GetLiveMigrateReceiveStatusRequest
+	211, // 462: kcore.controller.Controller.ResetLiveMigrateReceive:input_type -> kcore.controller.ResetLiveMigrateReceiveRequest
+	213, // 463: kcore.controller.Controller.ApproveNode:input_type -> kcore.controller.ApproveNodeRequest
+	215, // 464: kcore.controller.Controller.RejectNode:input_type -> kcore.controller.RejectNodeRequest
+	217, // 465: kcore.controller.Controller.CordonNode:input_type -> kcore.controller.CordonNodeRequest
+	219, // 466: kcore.controller.Controller.UncordonNode:input_type -> kcore.controller.UncordonNodeRequest
+	221, // 467: kcore.controller.Controller.SetNodeMaintenance:input_type -> kcore.controller.SetNodeMaintenanceRequest
+	223, // 468: kcore.controller.Controller.DeleteNode:input_type -> kcore.controller.DeleteNodeRequest
+	225, // 469: kcore.controller.Controller.GetClusterHealth:input_type -> kcore.controller.GetClusterHealthRequest
+	227, // 470: kcore.controller.Controller.GetHaStatus:input_type -> kcore.controller.GetHaStatusRequest
+	229, // 471: kcore.controller.Controller.ListHaEvents:input_type -> kcore.controller.ListHaEventsRequest
+	232, // 472: kcore.controller.Controller.BackupCluster:input_type -> kcore.controller.BackupClusterRequest
+	234, // 473: kcore.controller.Controller.RestoreCluster:input_type -> kcore.controller.RestoreClusterRequest
+	236, // 474: kcore.controller.Controller.RenewNodeCert:input_type -> kcore.controller.RenewNodeCertRequest
+	238, // 475: kcore.controller.Controller.IssueNodeBootstrapCert:input_type -> kcore.controller.IssueNodeBootstrapCertRequest
+	240, // 476: kcore.controller.Controller.RotateSubCa:input_type -> kcore.controller.RotateSubCaRequest
+	242, // 477: kcore.controller.Controller.ReloadTls:input_type -> kcore.controller.ReloadTlsRequest
+	480, // 478: kcore.controller.Controller.SignNodeCsr:input_type -> kcore.controller.SignNodeCsrRequest
+	482, // 479: kcore.controller.Controller.RotateNodeCerts:input_type -> kcore.controller.RotateNodeCertsRequest
+	485, // 480: kcore.controller.Controller.ListCertificates:input_type -> kcore.controller.ListCertificatesRequest
+	487, // 481: kcore.controller.Controller.RevokeCertificate:input_type -> kcore.controller.RevokeCertificateRequest
+	489, // 482: kcore.controller.Controller.GetCrl:input_type -> kcore.controller.GetCrlRequest
+	491, // 483: kcore.controller.Controller.GetPkiStatus:input_type -> kcore.controller.GetPkiStatusRequest
+	244, // 484: kcore.controller.Controller.GetComplianceReport:input_type -> kcore.controller.GetComplianceReportRequest
+	248, // 485: kcore.controller.Controller.GetCryptoConfig:input_type -> kcore.controller.GetCryptoConfigRequest
+	250, // 486: kcore.controller.Controller.ExportSbom:input_type -> kcore.controller.ExportSbomRequest
+	245, // 487: kcore.controller.Controller.ListAuditEvents:input_type -> kcore.controller.ListAuditEventsRequest
+	276, // 488: kcore.controller.Controller.GetNetworkOverview:input_type -> kcore.controller.GetNetworkOverviewRequest
+	280, // 489: kcore.controller.Controller.GetStorageOverview:input_type -> kcore.controller.GetStorageOverviewRequest
+	287, // 490: kcore.controller.Controller.ListVolumes:input_type -> kcore.controller.ListVolumesRequest
+	290, // 491: kcore.controller.Controller.CreateVolume:input_type -> kcore.controller.CreateVolumeRequest
+	292, // 492: kcore.controller.Controller.GetVolume:input_type -> kcore.controller.GetVolumeRequest
+	294, // 493: kcore.controller.Controller.AttachVolume:input_type -> kcore.controller.AttachVolumeRequest
+	296, // 494: kcore.controller.Controller.AttachSharedFilesystem:input_type -> kcore.controller.AttachSharedFilesystemRequest
+	298, // 495: kcore.controller.Controller.DetachVolume:input_type -> kcore.controller.DetachVolumeRequest
+	300, // 496: kcore.controller.Controller.DeleteVolume:input_type -> kcore.controller.DeleteVolumeRequest
+	303, // 497: kcore.controller.Controller.ListVmOperations:input_type -> kcore.controller.ListVmOperationsRequest
+	305, // 498: kcore.controller.Controller.GetVmOperation:input_type -> kcore.controller.GetVmOperationRequest
+	307, // 499: kcore.controller.Controller.CancelVmOperation:input_type -> kcore.controller.CancelVmOperationRequest
+	310, // 500: kcore.controller.Controller.CreateVolumeSnapshot:input_type -> kcore.controller.CreateVolumeSnapshotRequest
+	312, // 501: kcore.controller.Controller.ListVolumeSnapshots:input_type -> kcore.controller.ListVolumeSnapshotsRequest
+	314, // 502: kcore.controller.Controller.DeleteVolumeSnapshot:input_type -> kcore.controller.DeleteVolumeSnapshotRequest
+	316, // 503: kcore.controller.Controller.RestoreVolume:input_type -> kcore.controller.RestoreVolumeRequest
+	318, // 504: kcore.controller.Controller.FlattenVolume:input_type -> kcore.controller.FlattenVolumeRequest
+	347, // 505: kcore.controller.Controller.ResizeVolume:input_type -> kcore.controller.ResizeVolumeRequest
+	354, // 506: kcore.controller.Controller.ConvertVolume:input_type -> kcore.controller.ConvertVolumeRequest
+	329, // 507: kcore.controller.Controller.ExposeVolumeSnapshot:input_type -> kcore.controller.ExposeVolumeSnapshotRequest
+	331, // 508: kcore.controller.Controller.UnexposeVolumeSnapshot:input_type -> kcore.controller.UnexposeVolumeSnapshotRequest
+	334, // 509: kcore.controller.Controller.ListVolumeChangedExtents:input_type -> kcore.controller.ListVolumeChangedExtentsRequest
+	336, // 510: kcore.controller.Controller.ReadVolumeBlocks:input_type -> kcore.controller.ReadVolumeBlocksRequest
+	338, // 511: kcore.controller.Controller.WriteVolumeBlocks:input_type -> kcore.controller.WriteVolumeBlocksRequest
+	341, // 512: kcore.controller.Controller.FreezeVmFilesystems:input_type -> kcore.controller.FreezeVmFilesystemsRequest
+	343, // 513: kcore.controller.Controller.PrepareInstantRecovery:input_type -> kcore.controller.PrepareInstantRecoveryRequest
+	345, // 514: kcore.controller.Controller.FinalizeInstantRecovery:input_type -> kcore.controller.FinalizeInstantRecoveryRequest
+	348, // 515: kcore.controller.Controller.FormatVolume:input_type -> kcore.controller.FormatVolumeRequest
+	350, // 516: kcore.controller.Controller.MountVolume:input_type -> kcore.controller.MountVolumeRequest
+	352, // 517: kcore.controller.Controller.UnmountVolume:input_type -> kcore.controller.UnmountVolumeRequest
+	357, // 518: kcore.controller.Controller.EncryptVolume:input_type -> kcore.controller.EncryptVolumeRequest
+	673, // 519: kcore.controller.Controller.ConvertVmStorage:input_type -> kcore.controller.ConvertVmStorageRequest
+	675, // 520: kcore.controller.Controller.CopyVolumeToCluster:input_type -> kcore.controller.CopyVolumeToClusterRequest
+	321, // 521: kcore.controller.Controller.CreateSnapshotPolicy:input_type -> kcore.controller.CreateSnapshotPolicyRequest
+	323, // 522: kcore.controller.Controller.GetSnapshotPolicy:input_type -> kcore.controller.GetSnapshotPolicyRequest
+	325, // 523: kcore.controller.Controller.ListSnapshotPolicies:input_type -> kcore.controller.ListSnapshotPoliciesRequest
+	327, // 524: kcore.controller.Controller.DeleteSnapshotPolicy:input_type -> kcore.controller.DeleteSnapshotPolicyRequest
+	361, // 525: kcore.controller.Controller.CreateDiskLayout:input_type -> kcore.controller.CreateDiskLayoutRequest
+	363, // 526: kcore.controller.Controller.GetDiskLayout:input_type -> kcore.controller.GetDiskLayoutRequest
+	365, // 527: kcore.controller.Controller.ListDiskLayouts:input_type -> kcore.controller.ListDiskLayoutsRequest
+	368, // 528: kcore.controller.Controller.DeleteDiskLayout:input_type -> kcore.controller.DeleteDiskLayoutRequest
+	370, // 529: kcore.controller.Controller.ClassifyDiskLayout:input_type -> kcore.controller.ClassifyDiskLayoutRequest
+	120, // 530: kcore.controller.Controller.PlanNodeSpec:input_type -> kcore.controller.PlanNodeSpecRequest
+	122, // 531: kcore.controller.Controller.ApplyNodeSpec:input_type -> kcore.controller.ApplyNodeSpecRequest
+	124, // 532: kcore.controller.Controller.GetNodeSpec:input_type -> kcore.controller.GetNodeSpecRequest
+	126, // 533: kcore.controller.Controller.ListNodeSpecs:input_type -> kcore.controller.ListNodeSpecsRequest
+	128, // 534: kcore.controller.Controller.PlanNixConfigSpec:input_type -> kcore.controller.PlanNixConfigSpecRequest
+	131, // 535: kcore.controller.Controller.ApplyNixConfigSpec:input_type -> kcore.controller.ApplyNixConfigSpecRequest
+	133, // 536: kcore.controller.Controller.GetNixConfigSpec:input_type -> kcore.controller.GetNixConfigSpecRequest
+	136, // 537: kcore.controller.Controller.ListNixConfigSpecs:input_type -> kcore.controller.ListNixConfigSpecsRequest
+	138, // 538: kcore.controller.Controller.DeleteNixConfigSpec:input_type -> kcore.controller.DeleteNixConfigSpecRequest
+	379, // 539: kcore.controller.Controller.CreateClusterUpdate:input_type -> kcore.controller.CreateClusterUpdateRequest
+	381, // 540: kcore.controller.Controller.GetClusterUpdate:input_type -> kcore.controller.GetClusterUpdateRequest
+	383, // 541: kcore.controller.Controller.ListClusterUpdates:input_type -> kcore.controller.ListClusterUpdatesRequest
+	385, // 542: kcore.controller.Controller.PlanClusterUpdate:input_type -> kcore.controller.PlanClusterUpdateRequest
+	388, // 543: kcore.controller.Controller.ApproveClusterUpdate:input_type -> kcore.controller.ApproveClusterUpdateRequest
+	390, // 544: kcore.controller.Controller.CancelClusterUpdate:input_type -> kcore.controller.CancelClusterUpdateRequest
+	392, // 545: kcore.controller.Controller.RollbackClusterUpdate:input_type -> kcore.controller.RollbackClusterUpdateRequest
+	394, // 546: kcore.controller.Controller.RebootClusterUpdateNode:input_type -> kcore.controller.RebootClusterUpdateNodeRequest
+	396, // 547: kcore.controller.Controller.PromoteClusterUpdate:input_type -> kcore.controller.PromoteClusterUpdateRequest
+	398, // 548: kcore.controller.Controller.SetClusterVersion:input_type -> kcore.controller.SetClusterVersionRequest
+	400, // 549: kcore.controller.Controller.GetClusterVersion:input_type -> kcore.controller.GetClusterVersionRequest
+	403, // 550: kcore.controller.Controller.SetSubscription:input_type -> kcore.controller.SetSubscriptionRequest
+	405, // 551: kcore.controller.Controller.GetSubscription:input_type -> kcore.controller.GetSubscriptionRequest
+	420, // 552: kcore.controller.Controller.PlanCephCluster:input_type -> kcore.controller.PlanCephClusterRequest
+	423, // 553: kcore.controller.Controller.CreateCephCluster:input_type -> kcore.controller.CreateCephClusterRequest
+	425, // 554: kcore.controller.Controller.GetCephCluster:input_type -> kcore.controller.GetCephClusterRequest
+	427, // 555: kcore.controller.Controller.ListCephClusters:input_type -> kcore.controller.ListCephClustersRequest
+	429, // 556: kcore.controller.Controller.DeleteCephCluster:input_type -> kcore.controller.DeleteCephClusterRequest
+	431, // 557: kcore.controller.Controller.GetCephClusterCapacity:input_type -> kcore.controller.GetCephClusterCapacityRequest
+	433, // 558: kcore.controller.Controller.GetCephDashboardCredentials:input_type -> kcore.controller.GetCephDashboardCredentialsRequest
+	435, // 559: kcore.controller.Controller.SetCephDashboardCredentials:input_type -> kcore.controller.SetCephDashboardCredentialsRequest
+	437, // 560: kcore.controller.Controller.FinalizeCephOsdRelease:input_type -> kcore.controller.FinalizeCephOsdReleaseRequest
+	439, // 561: kcore.controller.Controller.RotateCephMonKey:input_type -> kcore.controller.RotateCephMonKeyRequest
+	441, // 562: kcore.controller.Controller.RotateCephOsdDmcrypt:input_type -> kcore.controller.RotateCephOsdDmcryptRequest
+	444, // 563: kcore.controller.Controller.ListVolumeTrash:input_type -> kcore.controller.ListVolumeTrashRequest
+	446, // 564: kcore.controller.Controller.PurgeVolumeTrash:input_type -> kcore.controller.PurgeVolumeTrashRequest
+	454, // 565: kcore.controller.Controller.CreateSharedFilesystem:input_type -> kcore.controller.CreateSharedFilesystemRequest
+	456, // 566: kcore.controller.Controller.GetSharedFilesystem:input_type -> kcore.controller.GetSharedFilesystemRequest
+	458, // 567: kcore.controller.Controller.ListSharedFilesystems:input_type -> kcore.controller.ListSharedFilesystemsRequest
+	460, // 568: kcore.controller.Controller.DeleteSharedFilesystem:input_type -> kcore.controller.DeleteSharedFilesystemRequest
+	553, // 569: kcore.controller.Controller.PlanIngress:input_type -> kcore.controller.PlanIngressRequest
+	556, // 570: kcore.controller.Controller.CreateIngressGateway:input_type -> kcore.controller.CreateIngressGatewayRequest
+	558, // 571: kcore.controller.Controller.GetIngressGateway:input_type -> kcore.controller.GetIngressGatewayRequest
+	560, // 572: kcore.controller.Controller.ListIngressGateways:input_type -> kcore.controller.ListIngressGatewaysRequest
+	562, // 573: kcore.controller.Controller.DeleteIngressGateway:input_type -> kcore.controller.DeleteIngressGatewayRequest
+	564, // 574: kcore.controller.Controller.CreateIngressRoute:input_type -> kcore.controller.CreateIngressRouteRequest
+	566, // 575: kcore.controller.Controller.GetIngressRoute:input_type -> kcore.controller.GetIngressRouteRequest
+	568, // 576: kcore.controller.Controller.ListIngressRoutes:input_type -> kcore.controller.ListIngressRoutesRequest
+	570, // 577: kcore.controller.Controller.DeleteIngressRoute:input_type -> kcore.controller.DeleteIngressRouteRequest
+	572, // 578: kcore.controller.Controller.SetIngressRouteWafMode:input_type -> kcore.controller.SetIngressRouteWafModeRequest
+	574, // 579: kcore.controller.Controller.CreateWafPolicy:input_type -> kcore.controller.CreateWafPolicyRequest
+	576, // 580: kcore.controller.Controller.GetWafPolicy:input_type -> kcore.controller.GetWafPolicyRequest
+	578, // 581: kcore.controller.Controller.ListWafPolicies:input_type -> kcore.controller.ListWafPoliciesRequest
+	580, // 582: kcore.controller.Controller.DeleteWafPolicy:input_type -> kcore.controller.DeleteWafPolicyRequest
+	582, // 583: kcore.controller.Controller.ListWafEvents:input_type -> kcore.controller.ListWafEventsRequest
+	586, // 584: kcore.controller.Controller.SetIngressSecret:input_type -> kcore.controller.SetIngressSecretRequest
+	584, // 585: kcore.controller.Controller.ReportWafEvents:input_type -> kcore.controller.ReportWafEventsRequest
+	590, // 586: kcore.controller.Controller.PlanMail:input_type -> kcore.controller.PlanMailRequest
+	592, // 587: kcore.controller.Controller.CreateMailServer:input_type -> kcore.controller.CreateMailServerRequest
+	594, // 588: kcore.controller.Controller.GetMailServer:input_type -> kcore.controller.GetMailServerRequest
+	596, // 589: kcore.controller.Controller.ListMailServers:input_type -> kcore.controller.ListMailServersRequest
+	598, // 590: kcore.controller.Controller.DeleteMailServer:input_type -> kcore.controller.DeleteMailServerRequest
+	600, // 591: kcore.controller.Controller.SetMailAdminSecret:input_type -> kcore.controller.SetMailAdminSecretRequest
+	465, // 592: kcore.controller.Controller.CreateObjectStore:input_type -> kcore.controller.CreateObjectStoreRequest
+	467, // 593: kcore.controller.Controller.GetObjectStore:input_type -> kcore.controller.GetObjectStoreRequest
+	469, // 594: kcore.controller.Controller.ListObjectStores:input_type -> kcore.controller.ListObjectStoresRequest
+	471, // 595: kcore.controller.Controller.DeleteObjectStore:input_type -> kcore.controller.DeleteObjectStoreRequest
+	475, // 596: kcore.controller.Controller.CreateObjectUser:input_type -> kcore.controller.CreateObjectUserRequest
+	477, // 597: kcore.controller.Controller.DeleteObjectUser:input_type -> kcore.controller.DeleteObjectUserRequest
+	254, // 598: kcore.controller.Controller.CreateOperator:input_type -> kcore.controller.CreateOperatorRequest
+	256, // 599: kcore.controller.Controller.DeleteOperator:input_type -> kcore.controller.DeleteOperatorRequest
+	258, // 600: kcore.controller.Controller.ListOperators:input_type -> kcore.controller.ListOperatorsRequest
+	260, // 601: kcore.controller.Controller.GetOperator:input_type -> kcore.controller.GetOperatorRequest
+	262, // 602: kcore.controller.Controller.GrantOperatorRole:input_type -> kcore.controller.GrantOperatorRoleRequest
+	264, // 603: kcore.controller.Controller.RevokeOperatorRole:input_type -> kcore.controller.RevokeOperatorRoleRequest
+	267, // 604: kcore.controller.Controller.GrantOperatorPermission:input_type -> kcore.controller.GrantOperatorPermissionRequest
+	269, // 605: kcore.controller.Controller.RevokeOperatorPermission:input_type -> kcore.controller.RevokeOperatorPermissionRequest
+	271, // 606: kcore.controller.Controller.ListOperatorGrants:input_type -> kcore.controller.ListOperatorGrantsRequest
+	273, // 607: kcore.controller.Controller.IssueOperatorCert:input_type -> kcore.controller.IssueOperatorCertRequest
+	504, // 608: kcore.controller.Controller.PlanKubernetesCluster:input_type -> kcore.controller.PlanKubernetesClusterRequest
+	507, // 609: kcore.controller.Controller.CreateKubernetesCluster:input_type -> kcore.controller.CreateKubernetesClusterRequest
+	509, // 610: kcore.controller.Controller.UpdateKubernetesCluster:input_type -> kcore.controller.UpdateKubernetesClusterRequest
+	511, // 611: kcore.controller.Controller.GetKubernetesCluster:input_type -> kcore.controller.GetKubernetesClusterRequest
+	513, // 612: kcore.controller.Controller.ListKubernetesClusters:input_type -> kcore.controller.ListKubernetesClustersRequest
+	515, // 613: kcore.controller.Controller.DeleteKubernetesCluster:input_type -> kcore.controller.DeleteKubernetesClusterRequest
+	517, // 614: kcore.controller.Controller.ScaleKubernetesCluster:input_type -> kcore.controller.ScaleKubernetesClusterRequest
+	519, // 615: kcore.controller.Controller.GetKubernetesClusterHealth:input_type -> kcore.controller.GetKubernetesClusterHealthRequest
+	522, // 616: kcore.controller.Controller.GetKubernetesCertificates:input_type -> kcore.controller.GetKubernetesCertificatesRequest
+	524, // 617: kcore.controller.Controller.RotateKubernetesCertificates:input_type -> kcore.controller.RotateKubernetesCertificatesRequest
+	526, // 618: kcore.controller.Controller.RotateKubernetesCa:input_type -> kcore.controller.RotateKubernetesCaRequest
+	528, // 619: kcore.controller.Controller.RotateKubernetesEncryption:input_type -> kcore.controller.RotateKubernetesEncryptionRequest
+	531, // 620: kcore.controller.Controller.CreateKubernetesBackup:input_type -> kcore.controller.CreateKubernetesBackupRequest
+	533, // 621: kcore.controller.Controller.ListKubernetesBackups:input_type -> kcore.controller.ListKubernetesBackupsRequest
+	535, // 622: kcore.controller.Controller.DeleteKubernetesBackup:input_type -> kcore.controller.DeleteKubernetesBackupRequest
+	537, // 623: kcore.controller.Controller.RestoreKubernetesBackup:input_type -> kcore.controller.RestoreKubernetesBackupRequest
+	539, // 624: kcore.controller.Controller.RollbackKubernetesUpgrade:input_type -> kcore.controller.RollbackKubernetesUpgradeRequest
+	541, // 625: kcore.controller.Controller.ReplaceKubernetesNode:input_type -> kcore.controller.ReplaceKubernetesNodeRequest
+	614, // 626: kcore.controller.Controller.PlanSlurmCluster:input_type -> kcore.controller.PlanSlurmClusterRequest
+	616, // 627: kcore.controller.Controller.CreateSlurmCluster:input_type -> kcore.controller.CreateSlurmClusterRequest
+	618, // 628: kcore.controller.Controller.GetSlurmCluster:input_type -> kcore.controller.GetSlurmClusterRequest
+	620, // 629: kcore.controller.Controller.ListSlurmClusters:input_type -> kcore.controller.ListSlurmClustersRequest
+	622, // 630: kcore.controller.Controller.DeleteSlurmCluster:input_type -> kcore.controller.DeleteSlurmClusterRequest
+	624, // 631: kcore.controller.Controller.RotateSlurmMungeKey:input_type -> kcore.controller.RotateSlurmMungeKeyRequest
+	626, // 632: kcore.controller.Controller.DrainSlurmNode:input_type -> kcore.controller.DrainSlurmNodeRequest
+	628, // 633: kcore.controller.Controller.ResumeSlurmNode:input_type -> kcore.controller.ResumeSlurmNodeRequest
+	642, // 634: kcore.controller.Controller.PlanPostgresqlCluster:input_type -> kcore.controller.PlanPostgresqlClusterRequest
+	644, // 635: kcore.controller.Controller.CreatePostgresqlCluster:input_type -> kcore.controller.CreatePostgresqlClusterRequest
+	645, // 636: kcore.controller.Controller.UpdatePostgresqlCluster:input_type -> kcore.controller.UpdatePostgresqlClusterRequest
+	648, // 637: kcore.controller.Controller.GetPostgresqlCluster:input_type -> kcore.controller.GetPostgresqlClusterRequest
+	650, // 638: kcore.controller.Controller.ListPostgresqlClusters:input_type -> kcore.controller.ListPostgresqlClustersRequest
+	652, // 639: kcore.controller.Controller.DeletePostgresqlCluster:input_type -> kcore.controller.DeletePostgresqlClusterRequest
+	653, // 640: kcore.controller.Controller.ScalePostgresqlCluster:input_type -> kcore.controller.ScalePostgresqlClusterRequest
+	654, // 641: kcore.controller.Controller.ReplacePostgresqlMember:input_type -> kcore.controller.ReplacePostgresqlMemberRequest
+	655, // 642: kcore.controller.Controller.ReinitPostgresqlMember:input_type -> kcore.controller.ReinitPostgresqlMemberRequest
+	656, // 643: kcore.controller.Controller.UpgradePostgresqlCluster:input_type -> kcore.controller.UpgradePostgresqlClusterRequest
+	647, // 644: kcore.controller.Controller.FinalizePostgresqlUpgrade:input_type -> kcore.controller.PostgresqlClusterNameRequest
+	647, // 645: kcore.controller.Controller.RollbackPostgresqlUpgrade:input_type -> kcore.controller.PostgresqlClusterNameRequest
+	657, // 646: kcore.controller.Controller.SwitchoverPostgresqlCluster:input_type -> kcore.controller.SwitchoverPostgresqlClusterRequest
+	658, // 647: kcore.controller.Controller.FailoverPostgresqlCluster:input_type -> kcore.controller.FailoverPostgresqlClusterRequest
+	659, // 648: kcore.controller.Controller.SetPostgresqlMaintenance:input_type -> kcore.controller.SetPostgresqlMaintenanceRequest
+	647, // 649: kcore.controller.Controller.GetPostgresqlClusterHealth:input_type -> kcore.controller.PostgresqlClusterNameRequest
+	662, // 650: kcore.controller.Controller.ListPostgresqlClusterEvents:input_type -> kcore.controller.ListPostgresqlClusterEventsRequest
+	667, // 651: kcore.controller.Controller.GetPostgresqlOperation:input_type -> kcore.controller.GetPostgresqlOperationRequest
+	669, // 652: kcore.controller.Controller.ListPostgresqlOperations:input_type -> kcore.controller.ListPostgresqlOperationsRequest
+	667, // 653: kcore.controller.Controller.CancelPostgresqlOperation:input_type -> kcore.controller.GetPostgresqlOperationRequest
+	647, // 654: kcore.controller.Controller.GetPostgresqlClusterCredentials:input_type -> kcore.controller.PostgresqlClusterNameRequest
+	148, // 655: kcore.controller.ControllerAdmin.ApplyNixConfig:input_type -> kcore.controller.ApplyNixConfigRequest
+	180, // 656: kcore.controller.ControllerAdmin.GetReplicationEvents:input_type -> kcore.controller.GetReplicationEventsRequest
+	183, // 657: kcore.controller.ControllerAdmin.AckReplicationEvents:input_type -> kcore.controller.AckReplicationEventsRequest
+	185, // 658: kcore.controller.ControllerAdmin.GetReplicationStatus:input_type -> kcore.controller.GetReplicationStatusRequest
+	189, // 659: kcore.controller.ControllerAdmin.ListReplicationConflicts:input_type -> kcore.controller.ListReplicationConflictsRequest
+	192, // 660: kcore.controller.ControllerAdmin.ResolveReplicationConflict:input_type -> kcore.controller.ResolveReplicationConflictRequest
+	150, // 661: kcore.controller.Auth.Login:input_type -> kcore.controller.LoginRequest
+	153, // 662: kcore.controller.Auth.VerifySecondFactor:input_type -> kcore.controller.VerifySecondFactorRequest
+	155, // 663: kcore.controller.Auth.BeginTotpEnrollment:input_type -> kcore.controller.BeginTotpEnrollmentRequest
+	157, // 664: kcore.controller.Auth.ConfirmTotpEnrollment:input_type -> kcore.controller.ConfirmTotpEnrollmentRequest
+	159, // 665: kcore.controller.Auth.Logout:input_type -> kcore.controller.LogoutRequest
+	161, // 666: kcore.controller.Auth.WhoAmI:input_type -> kcore.controller.WhoAmIRequest
+	163, // 667: kcore.controller.Auth.ChangePassword:input_type -> kcore.controller.ChangePasswordRequest
+	166, // 668: kcore.controller.Auth.ListSessions:input_type -> kcore.controller.ListSessionsRequest
+	168, // 669: kcore.controller.Auth.RevokeSession:input_type -> kcore.controller.RevokeSessionRequest
+	170, // 670: kcore.controller.Auth.CreateApiToken:input_type -> kcore.controller.CreateApiTokenRequest
+	172, // 671: kcore.controller.Auth.ListApiTokens:input_type -> kcore.controller.ListApiTokensRequest
+	174, // 672: kcore.controller.Auth.RevokeApiToken:input_type -> kcore.controller.RevokeApiTokenRequest
+	176, // 673: kcore.controller.Auth.SetOperatorPassword:input_type -> kcore.controller.SetOperatorPasswordRequest
+	178, // 674: kcore.controller.Auth.ResetOperatorSecondFactor:input_type -> kcore.controller.ResetOperatorSecondFactorRequest
+	688, // 675: kcore.controller.Controller.GetApiInfo:output_type -> kcore.api.ApiInfo
+	26,  // 676: kcore.controller.Controller.RegisterNode:output_type -> kcore.controller.RegisterNodeResponse
+	38,  // 677: kcore.controller.Controller.Heartbeat:output_type -> kcore.controller.HeartbeatResponse
+	41,  // 678: kcore.controller.Controller.SyncVmState:output_type -> kcore.controller.SyncVmStateResponse
+	43,  // 679: kcore.controller.Controller.SyncWorkloadState:output_type -> kcore.controller.SyncWorkloadStateResponse
+	51,  // 680: kcore.controller.Controller.CreateVm:output_type -> kcore.controller.CreateVmResponse
+	53,  // 681: kcore.controller.Controller.UpdateVm:output_type -> kcore.controller.UpdateVmResponse
+	55,  // 682: kcore.controller.Controller.DeleteVm:output_type -> kcore.controller.DeleteVmResponse
+	57,  // 683: kcore.controller.Controller.SetVmDesiredState:output_type -> kcore.controller.SetVmDesiredStateResponse
+	59,  // 684: kcore.controller.Controller.GetVm:output_type -> kcore.controller.GetVmResponse
+	61,  // 685: kcore.controller.Controller.ListVms:output_type -> kcore.controller.ListVmsResponse
+	62,  // 686: kcore.controller.Controller.AttachVmConsole:output_type -> kcore.controller.ConsoleMessage
+	64,  // 687: kcore.controller.Controller.OpenVmConsole:output_type -> kcore.controller.VmConsoleEvent
+	66,  // 688: kcore.controller.Controller.SendVmConsoleInput:output_type -> kcore.controller.SendVmConsoleInputResponse
+	68,  // 689: kcore.controller.Controller.CreateWorkload:output_type -> kcore.controller.CreateWorkloadResponse
+	79,  // 690: kcore.controller.Controller.DeleteWorkload:output_type -> kcore.controller.DeleteWorkloadResponse
+	81,  // 691: kcore.controller.Controller.SetWorkloadDesiredState:output_type -> kcore.controller.SetWorkloadDesiredStateResponse
+	83,  // 692: kcore.controller.Controller.GetWorkload:output_type -> kcore.controller.GetWorkloadResponse
+	85,  // 693: kcore.controller.Controller.ListWorkloads:output_type -> kcore.controller.ListWorkloadsResponse
+	71,  // 694: kcore.controller.Controller.GetContainerLogs:output_type -> kcore.controller.GetContainerLogsResponse
+	74,  // 695: kcore.controller.Controller.CreateRegistryCredential:output_type -> kcore.controller.CreateRegistryCredentialResponse
+	76,  // 696: kcore.controller.Controller.ListRegistryCredentials:output_type -> kcore.controller.ListRegistryCredentialsResponse
+	78,  // 697: kcore.controller.Controller.DeleteRegistryCredential:output_type -> kcore.controller.DeleteRegistryCredentialResponse
+	87,  // 698: kcore.controller.Controller.CreateNetwork:output_type -> kcore.controller.CreateNetworkResponse
+	89,  // 699: kcore.controller.Controller.DeleteNetwork:output_type -> kcore.controller.DeleteNetworkResponse
+	91,  // 700: kcore.controller.Controller.ListNetworks:output_type -> kcore.controller.ListNetworksResponse
+	95,  // 701: kcore.controller.Controller.CreatePostgresql:output_type -> kcore.controller.CreatePostgresqlResponse
+	97,  // 702: kcore.controller.Controller.DeletePostgresql:output_type -> kcore.controller.DeletePostgresqlResponse
+	99,  // 703: kcore.controller.Controller.GetPostgresql:output_type -> kcore.controller.GetPostgresqlResponse
+	101, // 704: kcore.controller.Controller.ListPostgresqls:output_type -> kcore.controller.ListPostgresqlsResponse
+	107, // 705: kcore.controller.Controller.CreateSecurityGroup:output_type -> kcore.controller.CreateSecurityGroupResponse
+	109, // 706: kcore.controller.Controller.GetSecurityGroup:output_type -> kcore.controller.GetSecurityGroupResponse
+	111, // 707: kcore.controller.Controller.ListSecurityGroups:output_type -> kcore.controller.ListSecurityGroupsResponse
+	113, // 708: kcore.controller.Controller.DeleteSecurityGroup:output_type -> kcore.controller.DeleteSecurityGroupResponse
+	115, // 709: kcore.controller.Controller.AttachSecurityGroup:output_type -> kcore.controller.AttachSecurityGroupResponse
+	117, // 710: kcore.controller.Controller.DetachSecurityGroup:output_type -> kcore.controller.DetachSecurityGroupResponse
+	140, // 711: kcore.controller.Controller.ListNodes:output_type -> kcore.controller.ListNodesResponse
+	143, // 712: kcore.controller.Controller.GetNode:output_type -> kcore.controller.GetNodeResponse
+	30,  // 713: kcore.controller.Controller.ListGpus:output_type -> kcore.controller.ListGpusResponse
+	30,  // 714: kcore.controller.Controller.ListPciDevices:output_type -> kcore.controller.ListGpusResponse
+	33,  // 715: kcore.controller.Controller.ConfigureNodeVgpu:output_type -> kcore.controller.ConfigureNodeVgpuResponse
+	35,  // 716: kcore.controller.Controller.GetNodeVgpu:output_type -> kcore.controller.GetNodeVgpuResponse
+	37,  // 717: kcore.controller.Controller.RebootNode:output_type -> kcore.controller.RebootNodeResponse
+	195, // 718: kcore.controller.Controller.CreateSshKey:output_type -> kcore.controller.CreateSshKeyResponse
+	197, // 719: kcore.controller.Controller.DeleteSshKey:output_type -> kcore.controller.DeleteSshKeyResponse
+	199, // 720: kcore.controller.Controller.ListSshKeys:output_type -> kcore.controller.ListSshKeysResponse
+	201, // 721: kcore.controller.Controller.GetSshKey:output_type -> kcore.controller.GetSshKeyResponse
+	204, // 722: kcore.controller.Controller.DrainNode:output_type -> kcore.controller.DrainNodeResponse
+	206, // 723: kcore.controller.Controller.MigrateVm:output_type -> kcore.controller.MigrateVmResponse
+	210, // 724: kcore.controller.Controller.GetLiveMigrateReceiveStatus:output_type -> kcore.controller.GetLiveMigrateReceiveStatusResponse
+	212, // 725: kcore.controller.Controller.ResetLiveMigrateReceive:output_type -> kcore.controller.ResetLiveMigrateReceiveResponse
+	214, // 726: kcore.controller.Controller.ApproveNode:output_type -> kcore.controller.ApproveNodeResponse
+	216, // 727: kcore.controller.Controller.RejectNode:output_type -> kcore.controller.RejectNodeResponse
+	218, // 728: kcore.controller.Controller.CordonNode:output_type -> kcore.controller.CordonNodeResponse
+	220, // 729: kcore.controller.Controller.UncordonNode:output_type -> kcore.controller.UncordonNodeResponse
+	222, // 730: kcore.controller.Controller.SetNodeMaintenance:output_type -> kcore.controller.SetNodeMaintenanceResponse
+	224, // 731: kcore.controller.Controller.DeleteNode:output_type -> kcore.controller.DeleteNodeResponse
+	226, // 732: kcore.controller.Controller.GetClusterHealth:output_type -> kcore.controller.GetClusterHealthResponse
+	228, // 733: kcore.controller.Controller.GetHaStatus:output_type -> kcore.controller.GetHaStatusResponse
+	231, // 734: kcore.controller.Controller.ListHaEvents:output_type -> kcore.controller.ListHaEventsResponse
+	233, // 735: kcore.controller.Controller.BackupCluster:output_type -> kcore.controller.BackupClusterResponse
+	235, // 736: kcore.controller.Controller.RestoreCluster:output_type -> kcore.controller.RestoreClusterResponse
+	237, // 737: kcore.controller.Controller.RenewNodeCert:output_type -> kcore.controller.RenewNodeCertResponse
+	239, // 738: kcore.controller.Controller.IssueNodeBootstrapCert:output_type -> kcore.controller.IssueNodeBootstrapCertResponse
+	241, // 739: kcore.controller.Controller.RotateSubCa:output_type -> kcore.controller.RotateSubCaResponse
+	243, // 740: kcore.controller.Controller.ReloadTls:output_type -> kcore.controller.ReloadTlsResponse
+	481, // 741: kcore.controller.Controller.SignNodeCsr:output_type -> kcore.controller.SignNodeCsrResponse
+	484, // 742: kcore.controller.Controller.RotateNodeCerts:output_type -> kcore.controller.RotateNodeCertsResponse
+	486, // 743: kcore.controller.Controller.ListCertificates:output_type -> kcore.controller.ListCertificatesResponse
+	488, // 744: kcore.controller.Controller.RevokeCertificate:output_type -> kcore.controller.RevokeCertificateResponse
+	490, // 745: kcore.controller.Controller.GetCrl:output_type -> kcore.controller.GetCrlResponse
+	492, // 746: kcore.controller.Controller.GetPkiStatus:output_type -> kcore.controller.GetPkiStatusResponse
+	275, // 747: kcore.controller.Controller.GetComplianceReport:output_type -> kcore.controller.GetComplianceReportResponse
+	249, // 748: kcore.controller.Controller.GetCryptoConfig:output_type -> kcore.controller.GetCryptoConfigResponse
+	251, // 749: kcore.controller.Controller.ExportSbom:output_type -> kcore.controller.ExportSbomResponse
+	247, // 750: kcore.controller.Controller.ListAuditEvents:output_type -> kcore.controller.ListAuditEventsResponse
+	279, // 751: kcore.controller.Controller.GetNetworkOverview:output_type -> kcore.controller.GetNetworkOverviewResponse
+	286, // 752: kcore.controller.Controller.GetStorageOverview:output_type -> kcore.controller.GetStorageOverviewResponse
+	288, // 753: kcore.controller.Controller.ListVolumes:output_type -> kcore.controller.ListVolumesResponse
+	291, // 754: kcore.controller.Controller.CreateVolume:output_type -> kcore.controller.CreateVolumeResponse
+	293, // 755: kcore.controller.Controller.GetVolume:output_type -> kcore.controller.GetVolumeResponse
+	295, // 756: kcore.controller.Controller.AttachVolume:output_type -> kcore.controller.AttachVolumeResponse
+	297, // 757: kcore.controller.Controller.AttachSharedFilesystem:output_type -> kcore.controller.AttachSharedFilesystemResponse
+	299, // 758: kcore.controller.Controller.DetachVolume:output_type -> kcore.controller.DetachVolumeResponse
+	301, // 759: kcore.controller.Controller.DeleteVolume:output_type -> kcore.controller.DeleteVolumeResponse
+	304, // 760: kcore.controller.Controller.ListVmOperations:output_type -> kcore.controller.ListVmOperationsResponse
+	306, // 761: kcore.controller.Controller.GetVmOperation:output_type -> kcore.controller.GetVmOperationResponse
+	308, // 762: kcore.controller.Controller.CancelVmOperation:output_type -> kcore.controller.CancelVmOperationResponse
+	311, // 763: kcore.controller.Controller.CreateVolumeSnapshot:output_type -> kcore.controller.CreateVolumeSnapshotResponse
+	313, // 764: kcore.controller.Controller.ListVolumeSnapshots:output_type -> kcore.controller.ListVolumeSnapshotsResponse
+	315, // 765: kcore.controller.Controller.DeleteVolumeSnapshot:output_type -> kcore.controller.DeleteVolumeSnapshotResponse
+	317, // 766: kcore.controller.Controller.RestoreVolume:output_type -> kcore.controller.RestoreVolumeResponse
+	319, // 767: kcore.controller.Controller.FlattenVolume:output_type -> kcore.controller.FlattenVolumeResponse
+	356, // 768: kcore.controller.Controller.ResizeVolume:output_type -> kcore.controller.ResizeVolumeResponse
+	355, // 769: kcore.controller.Controller.ConvertVolume:output_type -> kcore.controller.ConvertVolumeResponse
+	330, // 770: kcore.controller.Controller.ExposeVolumeSnapshot:output_type -> kcore.controller.ExposeVolumeSnapshotResponse
+	332, // 771: kcore.controller.Controller.UnexposeVolumeSnapshot:output_type -> kcore.controller.UnexposeVolumeSnapshotResponse
+	335, // 772: kcore.controller.Controller.ListVolumeChangedExtents:output_type -> kcore.controller.ListVolumeChangedExtentsResponse
+	337, // 773: kcore.controller.Controller.ReadVolumeBlocks:output_type -> kcore.controller.VolumeBlock
+	340, // 774: kcore.controller.Controller.WriteVolumeBlocks:output_type -> kcore.controller.WriteVolumeBlocksResponse
+	342, // 775: kcore.controller.Controller.FreezeVmFilesystems:output_type -> kcore.controller.FreezeVmFilesystemsResponse
+	344, // 776: kcore.controller.Controller.PrepareInstantRecovery:output_type -> kcore.controller.PrepareInstantRecoveryResponse
+	346, // 777: kcore.controller.Controller.FinalizeInstantRecovery:output_type -> kcore.controller.FinalizeInstantRecoveryResponse
+	349, // 778: kcore.controller.Controller.FormatVolume:output_type -> kcore.controller.FormatVolumeResponse
+	351, // 779: kcore.controller.Controller.MountVolume:output_type -> kcore.controller.MountVolumeResponse
+	353, // 780: kcore.controller.Controller.UnmountVolume:output_type -> kcore.controller.UnmountVolumeResponse
+	358, // 781: kcore.controller.Controller.EncryptVolume:output_type -> kcore.controller.EncryptVolumeResponse
+	674, // 782: kcore.controller.Controller.ConvertVmStorage:output_type -> kcore.controller.ConvertVmStorageResponse
+	676, // 783: kcore.controller.Controller.CopyVolumeToCluster:output_type -> kcore.controller.CopyVolumeToClusterResponse
+	322, // 784: kcore.controller.Controller.CreateSnapshotPolicy:output_type -> kcore.controller.CreateSnapshotPolicyResponse
+	324, // 785: kcore.controller.Controller.GetSnapshotPolicy:output_type -> kcore.controller.GetSnapshotPolicyResponse
+	326, // 786: kcore.controller.Controller.ListSnapshotPolicies:output_type -> kcore.controller.ListSnapshotPoliciesResponse
+	328, // 787: kcore.controller.Controller.DeleteSnapshotPolicy:output_type -> kcore.controller.DeleteSnapshotPolicyResponse
+	362, // 788: kcore.controller.Controller.CreateDiskLayout:output_type -> kcore.controller.CreateDiskLayoutResponse
+	364, // 789: kcore.controller.Controller.GetDiskLayout:output_type -> kcore.controller.GetDiskLayoutResponse
+	367, // 790: kcore.controller.Controller.ListDiskLayouts:output_type -> kcore.controller.ListDiskLayoutsResponse
+	369, // 791: kcore.controller.Controller.DeleteDiskLayout:output_type -> kcore.controller.DeleteDiskLayoutResponse
+	371, // 792: kcore.controller.Controller.ClassifyDiskLayout:output_type -> kcore.controller.ClassifyDiskLayoutResponse
+	121, // 793: kcore.controller.Controller.PlanNodeSpec:output_type -> kcore.controller.PlanNodeSpecResponse
+	123, // 794: kcore.controller.Controller.ApplyNodeSpec:output_type -> kcore.controller.ApplyNodeSpecResponse
+	125, // 795: kcore.controller.Controller.GetNodeSpec:output_type -> kcore.controller.NodeSpecRecord
+	127, // 796: kcore.controller.Controller.ListNodeSpecs:output_type -> kcore.controller.ListNodeSpecsResponse
+	129, // 797: kcore.controller.Controller.PlanNixConfigSpec:output_type -> kcore.controller.PlanNixConfigSpecResponse
+	132, // 798: kcore.controller.Controller.ApplyNixConfigSpec:output_type -> kcore.controller.ApplyNixConfigSpecResponse
+	135, // 799: kcore.controller.Controller.GetNixConfigSpec:output_type -> kcore.controller.NixConfigSpecRecord
+	137, // 800: kcore.controller.Controller.ListNixConfigSpecs:output_type -> kcore.controller.ListNixConfigSpecsResponse
+	139, // 801: kcore.controller.Controller.DeleteNixConfigSpec:output_type -> kcore.controller.DeleteNixConfigSpecResponse
+	380, // 802: kcore.controller.Controller.CreateClusterUpdate:output_type -> kcore.controller.CreateClusterUpdateResponse
+	382, // 803: kcore.controller.Controller.GetClusterUpdate:output_type -> kcore.controller.GetClusterUpdateResponse
+	384, // 804: kcore.controller.Controller.ListClusterUpdates:output_type -> kcore.controller.ListClusterUpdatesResponse
+	387, // 805: kcore.controller.Controller.PlanClusterUpdate:output_type -> kcore.controller.PlanClusterUpdateResponse
+	389, // 806: kcore.controller.Controller.ApproveClusterUpdate:output_type -> kcore.controller.ApproveClusterUpdateResponse
+	391, // 807: kcore.controller.Controller.CancelClusterUpdate:output_type -> kcore.controller.CancelClusterUpdateResponse
+	393, // 808: kcore.controller.Controller.RollbackClusterUpdate:output_type -> kcore.controller.RollbackClusterUpdateResponse
+	395, // 809: kcore.controller.Controller.RebootClusterUpdateNode:output_type -> kcore.controller.RebootClusterUpdateNodeResponse
+	397, // 810: kcore.controller.Controller.PromoteClusterUpdate:output_type -> kcore.controller.PromoteClusterUpdateResponse
+	399, // 811: kcore.controller.Controller.SetClusterVersion:output_type -> kcore.controller.SetClusterVersionResponse
+	402, // 812: kcore.controller.Controller.GetClusterVersion:output_type -> kcore.controller.GetClusterVersionResponse
+	404, // 813: kcore.controller.Controller.SetSubscription:output_type -> kcore.controller.SetSubscriptionResponse
+	406, // 814: kcore.controller.Controller.GetSubscription:output_type -> kcore.controller.GetSubscriptionResponse
+	422, // 815: kcore.controller.Controller.PlanCephCluster:output_type -> kcore.controller.PlanCephClusterResponse
+	424, // 816: kcore.controller.Controller.CreateCephCluster:output_type -> kcore.controller.CreateCephClusterResponse
+	426, // 817: kcore.controller.Controller.GetCephCluster:output_type -> kcore.controller.GetCephClusterResponse
+	428, // 818: kcore.controller.Controller.ListCephClusters:output_type -> kcore.controller.ListCephClustersResponse
+	430, // 819: kcore.controller.Controller.DeleteCephCluster:output_type -> kcore.controller.DeleteCephClusterResponse
+	432, // 820: kcore.controller.Controller.GetCephClusterCapacity:output_type -> kcore.controller.GetCephClusterCapacityResponse
+	434, // 821: kcore.controller.Controller.GetCephDashboardCredentials:output_type -> kcore.controller.GetCephDashboardCredentialsResponse
+	436, // 822: kcore.controller.Controller.SetCephDashboardCredentials:output_type -> kcore.controller.SetCephDashboardCredentialsResponse
+	438, // 823: kcore.controller.Controller.FinalizeCephOsdRelease:output_type -> kcore.controller.FinalizeCephOsdReleaseResponse
+	440, // 824: kcore.controller.Controller.RotateCephMonKey:output_type -> kcore.controller.RotateCephMonKeyResponse
+	442, // 825: kcore.controller.Controller.RotateCephOsdDmcrypt:output_type -> kcore.controller.RotateCephOsdDmcryptResponse
+	445, // 826: kcore.controller.Controller.ListVolumeTrash:output_type -> kcore.controller.ListVolumeTrashResponse
+	447, // 827: kcore.controller.Controller.PurgeVolumeTrash:output_type -> kcore.controller.PurgeVolumeTrashResponse
+	455, // 828: kcore.controller.Controller.CreateSharedFilesystem:output_type -> kcore.controller.CreateSharedFilesystemResponse
+	457, // 829: kcore.controller.Controller.GetSharedFilesystem:output_type -> kcore.controller.GetSharedFilesystemResponse
+	459, // 830: kcore.controller.Controller.ListSharedFilesystems:output_type -> kcore.controller.ListSharedFilesystemsResponse
+	461, // 831: kcore.controller.Controller.DeleteSharedFilesystem:output_type -> kcore.controller.DeleteSharedFilesystemResponse
+	555, // 832: kcore.controller.Controller.PlanIngress:output_type -> kcore.controller.PlanIngressResponse
+	557, // 833: kcore.controller.Controller.CreateIngressGateway:output_type -> kcore.controller.CreateIngressGatewayResponse
+	559, // 834: kcore.controller.Controller.GetIngressGateway:output_type -> kcore.controller.GetIngressGatewayResponse
+	561, // 835: kcore.controller.Controller.ListIngressGateways:output_type -> kcore.controller.ListIngressGatewaysResponse
+	563, // 836: kcore.controller.Controller.DeleteIngressGateway:output_type -> kcore.controller.DeleteIngressGatewayResponse
+	565, // 837: kcore.controller.Controller.CreateIngressRoute:output_type -> kcore.controller.CreateIngressRouteResponse
+	567, // 838: kcore.controller.Controller.GetIngressRoute:output_type -> kcore.controller.GetIngressRouteResponse
+	569, // 839: kcore.controller.Controller.ListIngressRoutes:output_type -> kcore.controller.ListIngressRoutesResponse
+	571, // 840: kcore.controller.Controller.DeleteIngressRoute:output_type -> kcore.controller.DeleteIngressRouteResponse
+	573, // 841: kcore.controller.Controller.SetIngressRouteWafMode:output_type -> kcore.controller.SetIngressRouteWafModeResponse
+	575, // 842: kcore.controller.Controller.CreateWafPolicy:output_type -> kcore.controller.CreateWafPolicyResponse
+	577, // 843: kcore.controller.Controller.GetWafPolicy:output_type -> kcore.controller.GetWafPolicyResponse
+	579, // 844: kcore.controller.Controller.ListWafPolicies:output_type -> kcore.controller.ListWafPoliciesResponse
+	581, // 845: kcore.controller.Controller.DeleteWafPolicy:output_type -> kcore.controller.DeleteWafPolicyResponse
+	583, // 846: kcore.controller.Controller.ListWafEvents:output_type -> kcore.controller.ListWafEventsResponse
+	587, // 847: kcore.controller.Controller.SetIngressSecret:output_type -> kcore.controller.SetIngressSecretResponse
+	585, // 848: kcore.controller.Controller.ReportWafEvents:output_type -> kcore.controller.ReportWafEventsResponse
+	591, // 849: kcore.controller.Controller.PlanMail:output_type -> kcore.controller.PlanMailResponse
+	593, // 850: kcore.controller.Controller.CreateMailServer:output_type -> kcore.controller.CreateMailServerResponse
+	595, // 851: kcore.controller.Controller.GetMailServer:output_type -> kcore.controller.GetMailServerResponse
+	597, // 852: kcore.controller.Controller.ListMailServers:output_type -> kcore.controller.ListMailServersResponse
+	599, // 853: kcore.controller.Controller.DeleteMailServer:output_type -> kcore.controller.DeleteMailServerResponse
+	601, // 854: kcore.controller.Controller.SetMailAdminSecret:output_type -> kcore.controller.SetMailAdminSecretResponse
+	466, // 855: kcore.controller.Controller.CreateObjectStore:output_type -> kcore.controller.CreateObjectStoreResponse
+	468, // 856: kcore.controller.Controller.GetObjectStore:output_type -> kcore.controller.GetObjectStoreResponse
+	470, // 857: kcore.controller.Controller.ListObjectStores:output_type -> kcore.controller.ListObjectStoresResponse
+	472, // 858: kcore.controller.Controller.DeleteObjectStore:output_type -> kcore.controller.DeleteObjectStoreResponse
+	476, // 859: kcore.controller.Controller.CreateObjectUser:output_type -> kcore.controller.CreateObjectUserResponse
+	478, // 860: kcore.controller.Controller.DeleteObjectUser:output_type -> kcore.controller.DeleteObjectUserResponse
+	255, // 861: kcore.controller.Controller.CreateOperator:output_type -> kcore.controller.CreateOperatorResponse
+	257, // 862: kcore.controller.Controller.DeleteOperator:output_type -> kcore.controller.DeleteOperatorResponse
+	259, // 863: kcore.controller.Controller.ListOperators:output_type -> kcore.controller.ListOperatorsResponse
+	261, // 864: kcore.controller.Controller.GetOperator:output_type -> kcore.controller.GetOperatorResponse
+	263, // 865: kcore.controller.Controller.GrantOperatorRole:output_type -> kcore.controller.GrantOperatorRoleResponse
+	265, // 866: kcore.controller.Controller.RevokeOperatorRole:output_type -> kcore.controller.RevokeOperatorRoleResponse
+	268, // 867: kcore.controller.Controller.GrantOperatorPermission:output_type -> kcore.controller.GrantOperatorPermissionResponse
+	270, // 868: kcore.controller.Controller.RevokeOperatorPermission:output_type -> kcore.controller.RevokeOperatorPermissionResponse
+	272, // 869: kcore.controller.Controller.ListOperatorGrants:output_type -> kcore.controller.ListOperatorGrantsResponse
+	274, // 870: kcore.controller.Controller.IssueOperatorCert:output_type -> kcore.controller.IssueOperatorCertResponse
+	506, // 871: kcore.controller.Controller.PlanKubernetesCluster:output_type -> kcore.controller.PlanKubernetesClusterResponse
+	508, // 872: kcore.controller.Controller.CreateKubernetesCluster:output_type -> kcore.controller.CreateKubernetesClusterResponse
+	510, // 873: kcore.controller.Controller.UpdateKubernetesCluster:output_type -> kcore.controller.UpdateKubernetesClusterResponse
+	512, // 874: kcore.controller.Controller.GetKubernetesCluster:output_type -> kcore.controller.GetKubernetesClusterResponse
+	514, // 875: kcore.controller.Controller.ListKubernetesClusters:output_type -> kcore.controller.ListKubernetesClustersResponse
+	516, // 876: kcore.controller.Controller.DeleteKubernetesCluster:output_type -> kcore.controller.DeleteKubernetesClusterResponse
+	518, // 877: kcore.controller.Controller.ScaleKubernetesCluster:output_type -> kcore.controller.ScaleKubernetesClusterResponse
+	521, // 878: kcore.controller.Controller.GetKubernetesClusterHealth:output_type -> kcore.controller.GetKubernetesClusterHealthResponse
+	523, // 879: kcore.controller.Controller.GetKubernetesCertificates:output_type -> kcore.controller.GetKubernetesCertificatesResponse
+	525, // 880: kcore.controller.Controller.RotateKubernetesCertificates:output_type -> kcore.controller.RotateKubernetesCertificatesResponse
+	527, // 881: kcore.controller.Controller.RotateKubernetesCa:output_type -> kcore.controller.RotateKubernetesCaResponse
+	529, // 882: kcore.controller.Controller.RotateKubernetesEncryption:output_type -> kcore.controller.RotateKubernetesEncryptionResponse
+	532, // 883: kcore.controller.Controller.CreateKubernetesBackup:output_type -> kcore.controller.CreateKubernetesBackupResponse
+	534, // 884: kcore.controller.Controller.ListKubernetesBackups:output_type -> kcore.controller.ListKubernetesBackupsResponse
+	536, // 885: kcore.controller.Controller.DeleteKubernetesBackup:output_type -> kcore.controller.DeleteKubernetesBackupResponse
+	538, // 886: kcore.controller.Controller.RestoreKubernetesBackup:output_type -> kcore.controller.RestoreKubernetesBackupResponse
+	540, // 887: kcore.controller.Controller.RollbackKubernetesUpgrade:output_type -> kcore.controller.RollbackKubernetesUpgradeResponse
+	542, // 888: kcore.controller.Controller.ReplaceKubernetesNode:output_type -> kcore.controller.ReplaceKubernetesNodeResponse
+	615, // 889: kcore.controller.Controller.PlanSlurmCluster:output_type -> kcore.controller.PlanSlurmClusterResponse
+	617, // 890: kcore.controller.Controller.CreateSlurmCluster:output_type -> kcore.controller.CreateSlurmClusterResponse
+	619, // 891: kcore.controller.Controller.GetSlurmCluster:output_type -> kcore.controller.GetSlurmClusterResponse
+	621, // 892: kcore.controller.Controller.ListSlurmClusters:output_type -> kcore.controller.ListSlurmClustersResponse
+	623, // 893: kcore.controller.Controller.DeleteSlurmCluster:output_type -> kcore.controller.DeleteSlurmClusterResponse
+	625, // 894: kcore.controller.Controller.RotateSlurmMungeKey:output_type -> kcore.controller.RotateSlurmMungeKeyResponse
+	627, // 895: kcore.controller.Controller.DrainSlurmNode:output_type -> kcore.controller.DrainSlurmNodeResponse
+	629, // 896: kcore.controller.Controller.ResumeSlurmNode:output_type -> kcore.controller.ResumeSlurmNodeResponse
+	643, // 897: kcore.controller.Controller.PlanPostgresqlCluster:output_type -> kcore.controller.PlanPostgresqlClusterResponse
+	646, // 898: kcore.controller.Controller.CreatePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 899: kcore.controller.Controller.UpdatePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	649, // 900: kcore.controller.Controller.GetPostgresqlCluster:output_type -> kcore.controller.GetPostgresqlClusterResponse
+	651, // 901: kcore.controller.Controller.ListPostgresqlClusters:output_type -> kcore.controller.ListPostgresqlClustersResponse
+	646, // 902: kcore.controller.Controller.DeletePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 903: kcore.controller.Controller.ScalePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 904: kcore.controller.Controller.ReplacePostgresqlMember:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 905: kcore.controller.Controller.ReinitPostgresqlMember:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 906: kcore.controller.Controller.UpgradePostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 907: kcore.controller.Controller.FinalizePostgresqlUpgrade:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 908: kcore.controller.Controller.RollbackPostgresqlUpgrade:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 909: kcore.controller.Controller.SwitchoverPostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 910: kcore.controller.Controller.FailoverPostgresqlCluster:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	646, // 911: kcore.controller.Controller.SetPostgresqlMaintenance:output_type -> kcore.controller.PostgresqlClusterOperationResponse
+	661, // 912: kcore.controller.Controller.GetPostgresqlClusterHealth:output_type -> kcore.controller.GetPostgresqlClusterHealthResponse
+	664, // 913: kcore.controller.Controller.ListPostgresqlClusterEvents:output_type -> kcore.controller.ListPostgresqlClusterEventsResponse
+	668, // 914: kcore.controller.Controller.GetPostgresqlOperation:output_type -> kcore.controller.GetPostgresqlOperationResponse
+	670, // 915: kcore.controller.Controller.ListPostgresqlOperations:output_type -> kcore.controller.ListPostgresqlOperationsResponse
+	668, // 916: kcore.controller.Controller.CancelPostgresqlOperation:output_type -> kcore.controller.GetPostgresqlOperationResponse
+	672, // 917: kcore.controller.Controller.GetPostgresqlClusterCredentials:output_type -> kcore.controller.GetPostgresqlClusterCredentialsResponse
+	149, // 918: kcore.controller.ControllerAdmin.ApplyNixConfig:output_type -> kcore.controller.ApplyNixConfigResponse
+	182, // 919: kcore.controller.ControllerAdmin.GetReplicationEvents:output_type -> kcore.controller.GetReplicationEventsResponse
+	184, // 920: kcore.controller.ControllerAdmin.AckReplicationEvents:output_type -> kcore.controller.AckReplicationEventsResponse
+	188, // 921: kcore.controller.ControllerAdmin.GetReplicationStatus:output_type -> kcore.controller.GetReplicationStatusResponse
+	191, // 922: kcore.controller.ControllerAdmin.ListReplicationConflicts:output_type -> kcore.controller.ListReplicationConflictsResponse
+	193, // 923: kcore.controller.ControllerAdmin.ResolveReplicationConflict:output_type -> kcore.controller.ResolveReplicationConflictResponse
+	151, // 924: kcore.controller.Auth.Login:output_type -> kcore.controller.LoginResponse
+	154, // 925: kcore.controller.Auth.VerifySecondFactor:output_type -> kcore.controller.VerifySecondFactorResponse
+	156, // 926: kcore.controller.Auth.BeginTotpEnrollment:output_type -> kcore.controller.BeginTotpEnrollmentResponse
+	158, // 927: kcore.controller.Auth.ConfirmTotpEnrollment:output_type -> kcore.controller.ConfirmTotpEnrollmentResponse
+	160, // 928: kcore.controller.Auth.Logout:output_type -> kcore.controller.LogoutResponse
+	162, // 929: kcore.controller.Auth.WhoAmI:output_type -> kcore.controller.WhoAmIResponse
+	164, // 930: kcore.controller.Auth.ChangePassword:output_type -> kcore.controller.ChangePasswordResponse
+	167, // 931: kcore.controller.Auth.ListSessions:output_type -> kcore.controller.ListSessionsResponse
+	169, // 932: kcore.controller.Auth.RevokeSession:output_type -> kcore.controller.RevokeSessionResponse
+	171, // 933: kcore.controller.Auth.CreateApiToken:output_type -> kcore.controller.CreateApiTokenResponse
+	173, // 934: kcore.controller.Auth.ListApiTokens:output_type -> kcore.controller.ListApiTokensResponse
+	175, // 935: kcore.controller.Auth.RevokeApiToken:output_type -> kcore.controller.RevokeApiTokenResponse
+	177, // 936: kcore.controller.Auth.SetOperatorPassword:output_type -> kcore.controller.SetOperatorPasswordResponse
+	179, // 937: kcore.controller.Auth.ResetOperatorSecondFactor:output_type -> kcore.controller.ResetOperatorSecondFactorResponse
+	675, // [675:938] is the sub-list for method output_type
+	412, // [412:675] is the sub-list for method input_type
+	412, // [412:412] is the sub-list for extension type_name
+	412, // [412:412] is the sub-list for extension extendee
+	0,   // [0:412] is the sub-list for field type_name
 }
 
 func init() { file_controller_proto_init() }
@@ -48700,13 +48914,15 @@ func file_controller_proto_init() {
 		(*WriteVolumeBlocksRequest_Target)(nil),
 		(*WriteVolumeBlocksRequest_Block)(nil),
 	}
+	file_controller_proto_msgTypes[384].OneofWrappers = []any{}
+	file_controller_proto_msgTypes[389].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controller_proto_rawDesc), len(file_controller_proto_rawDesc)),
 			NumEnums:      25,
-			NumMessages:   660,
+			NumMessages:   661,
 			NumExtensions: 0,
 			NumServices:   3,
 		},
