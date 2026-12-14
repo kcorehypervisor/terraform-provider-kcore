@@ -198,7 +198,7 @@ func rawInt32(v cty.Value) int32 {
 		return 0
 	}
 	n, _ := v.AsBigFloat().Int64()
-	return int32(n)
+	return saturateInt32(n)
 }
 
 func rawInt64(v cty.Value) int64 {
